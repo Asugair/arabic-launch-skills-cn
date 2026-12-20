@@ -46,7 +46,7 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 ## 版本状态
 
-0.3.0 已于 2026-12-20 发布。下一步验证是由维护者在 Codex 中实测运行。
+0.3.1 已于 2026-12-20 发布。0.3.1 堵住两个口子：关键项不能用 not_applicable 绕过，除非有与产品性质相符的书面理由；支付或配送信息不完整时，无论分数多高都不判为就绪。下一步验证是由维护者在 Codex 中实测运行。
 
 ## 付费与人工服务
 
@@ -105,7 +105,7 @@ Compatibility, stated plainly: this skill follows the Agent Skills open format, 
 
 ### Status
 
-Version 0.3.0, published 2026-12-20. Runtime testing inside Codex by the maintainer is the next verification step.
+Version 0.3.1, published 2026-12-20. Version 0.3.1 closes two gaps: critical criteria cannot be bypassed with not_applicable without a written justification tied to the nature of the product, and incomplete payment or delivery information prevents a ready classification however high the score is. Runtime testing inside Codex by the maintainer is the next verification step.
 
 ### Paid and human services
 

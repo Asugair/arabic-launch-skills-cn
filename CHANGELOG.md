@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1, 2026-12-20
+
+- Critical criteria (`local_payment`, `delivery_terms`, `specs_comparable`, `policy_consistency`) can no longer be bypassed with `not_applicable` on generic wording. The script requires page evidence showing the product or channel nature plus a written justification naming an accepted ground for that criterion, such as electronic delivery for a digital product or a free app with no purchase. Justifications are printed in the report
+- Essential payment and delivery gate: `local_payment` or `delivery_terms` judged `partial` or `unknown` prevents a ready classification however high the score is, with verdict code `essential_payment_delivery_incomplete` in the top band and each gap named in `essential_gaps`. A justified `not_applicable` is not a gap
+- Tests for both gates, including rejected generic justifications, accepted digital and free product grounds, a Chinese justification, and partial or unknown payment and delivery at high scores. The shipped example, whose delivery terms are partial, now classifies not ready under the essential gate
+
 ## 0.3.0, 2026-12-20
 
 - Scoring model reworked around evidence: every checklist criterion gets its own status, verified, partial, not_met, unknown, or not_applicable, with page evidence recorded for each status

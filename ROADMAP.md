@@ -4,6 +4,12 @@ Goal: keep developing until the free checker is comprehensive for a Chinese sell
 
 Rule: one free feature, Arabic Listing Checker. Depth grows inside it. Paid keyword data, rewrites, competitor and consumer research, human testing, and entry planning stay contact-only. The free skill is never a bulk translation tool.
 
+## 0.3.1, published 2026-12-20
+
+- [x] Critical criteria cannot be bypassed with `not_applicable` without page evidence and a written justification naming an accepted ground tied to the product or channel nature
+- [x] Essential payment and delivery gate: partial or unknown payment or delivery information prevents a ready classification at any score
+- [x] Tests for both gates, including generic justification rejection and justified digital and free product cases
+
 ## 0.3.0, published 2026-12-20
 
 - [x] Per-criterion statuses in the workflow: verified, partial, not_met, unknown, not_applicable, each with evidence
