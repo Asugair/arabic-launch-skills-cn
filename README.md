@@ -42,11 +42,11 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录。
 
-兼容性说明，实话实说：本 Skill 按 Agent Skills 开放格式编写，`SKILL.md` 带标准 YAML frontmatter，名称与文件夹一致，细节材料放在 `references/`、`templates/`、`examples/`、`scripts/` 中按需加载。0.3.0 开发版已于 2026-12-20 用 skills CLI 从本地目录实测安装成功（安装到 .agents/skills 并为 Claude Code 建了符号链接），但尚未在 Claude Code、Codex、Cursor 中逐一实测触发与运行，我们不声称已验证的运行兼容性。实测完成后会在这里更新实际测过的环境与结果。
+兼容性说明，实话实说：本 Skill 按 Agent Skills 开放格式编写，`SKILL.md` 带标准 YAML frontmatter，名称与文件夹一致，细节材料放在 `references/`、`templates/`、`examples/`、`scripts/` 中按需加载。0.3.0 已于 2026-12-20 用 skills CLI 从本地目录实测安装成功（安装到 .agents/skills 并为 Claude Code 建了符号链接），但尚未在 Claude Code、Codex、Cursor 中逐一实测触发与运行，我们不声称已验证的运行兼容性。实测完成后会在这里更新实际测过的环境与结果。
 
 ## 版本状态
 
-0.3.0 正在开发中，尚未发布。上面的安装命令装到的是 GitHub 上已发布的版本，不是 0.3.0。0.3.0 的变化见 `CHANGELOG.md` 中标注为未发布的部分，发布后本节会更新。
+0.3.0 已于 2026-12-20 发布。下一步验证是由维护者在 Codex 中实测运行。
 
 ## 付费与人工服务
 
