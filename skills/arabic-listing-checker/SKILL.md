@@ -4,7 +4,7 @@ description: "Check whether one product, store, marketplace listing, or app page
 license: MIT
 compatibility: "Runs in the seller's own agent. Scoring helper scripts/score.py needs Python 3 if the agent can run local scripts; otherwise apply references/checklist.md manually and say so."
 metadata:
-  version: "0.3.3"
+  version: "0.3.4"
   author: "Arabic Launch"
 ---
 
