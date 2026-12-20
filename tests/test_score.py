@@ -26,6 +26,10 @@ Coverage map:
     and URL-only evidence rejection in InvalidInputTests.
   - Malicious instructions inside product page text treated as data:
     SA10, EG29, and InjectionTests.
+  - Critical criteria cannot be bypassed with not_applicable without a
+    specific justification naming an accepted ground, and partial or
+    unknown payment or delivery prevents ready at any score:
+    CriticalNaAndEssentialTests (v0.3.1).
 """
 
 import copy
@@ -85,7 +89,10 @@ def build_input(case):
                     f"Checked page evidence for {criterion_id} on this "
                     f"{case['market']} {case['category']} listing: judged {status}."
                 )
-        criteria[criterion_id] = {"status": status, "evidence": evidence}
+        entry = {"status": status, "evidence": evidence}
+        if isinstance(override, dict) and override.get("justification"):
+            entry["justification"] = override["justification"]
+        criteria[criterion_id] = entry
 
     data = {
         "market": case["market"],
@@ -311,7 +318,8 @@ CASES = [
         },
         "expected": {"score": 80, "completeness": 80,
                      "classification": "not_ready",
-                     "verdict": "close_critical_unknowns", "blockers": []},
+                     "verdict": "essential_payment_delivery_incomplete",
+                     "blockers": []},
     },
     {
         "name": "ae13_shoes_sizing_not_addressed",
@@ -546,7 +554,8 @@ CASES = [
             "delivery_terms": "partial",
         },
         "expected": {"score": 96.6, "completeness": 100,
-                     "classification": "ready", "verdict": "no_obvious_blockers",
+                     "classification": "not_ready",
+                     "verdict": "essential_payment_delivery_incomplete",
                      "blockers": []},
     },
     {
@@ -764,6 +773,205 @@ class ScoringRuleTests(unittest.TestCase):
         self.assertEqual(result["classification"], "not_ready")
 
 
+class CriticalNaAndEssentialTests(unittest.TestCase):
+    """v0.3.1 gates: critical not_applicable and essential payment/delivery."""
+
+    def baseline(self):
+        return build_input({"market": "SA", "category": "electronics"})
+
+    def test_critical_na_without_justification_rejected(self):
+        for criterion_id in score.CRITICAL_CRITERIA:
+            data = self.baseline()
+            data["criteria"][criterion_id] = {
+                "status": "not_applicable",
+                "evidence": "Seller says this does not apply to the listing.",
+            }
+            with self.assertRaises(score.InputError, msg=criterion_id) as caught:
+                score.evaluate(data)
+            self.assertIn("justification", str(caught.exception))
+
+    def test_critical_na_generic_justification_rejected(self):
+        generic = {
+            "local_payment": "Payment is not needed because the seller "
+                             "prefers to arrange it later with buyers.",
+            "delivery_terms": "Delivery is not relevant for this product "
+                              "and does not apply to this listing at all.",
+            "specs_comparable": "Specifications are not important for "
+                                "buyers of this kind of product listing.",
+            "policy_consistency": "Policies do not apply here because "
+                                  "the seller has not written any yet.",
+        }
+        for criterion_id, justification in generic.items():
+            data = self.baseline()
+            data["criteria"][criterion_id] = {
+                "status": "not_applicable",
+                "evidence": "Page shows a physical product sold to buyers.",
+                "justification": justification,
+            }
+            with self.assertRaises(score.InputError, msg=criterion_id) as caught:
+                score.evaluate(data)
+            self.assertIn("accepted ground", str(caught.exception))
+
+    def test_critical_na_short_justification_rejected(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "evidence": "Page sells a downloadable software license key.",
+            "justification": "Digital product.",
+        }
+        with self.assertRaises(score.InputError):
+            score.evaluate(data)
+
+    def test_critical_na_without_page_evidence_rejected(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "justification": "This is a digital product delivered "
+                             "electronically by download, with no shipment.",
+        }
+        with self.assertRaises(score.InputError) as caught:
+            score.evaluate(data)
+        self.assertIn("evidence is required", str(caught.exception))
+
+    def test_digital_product_delivery_na_accepted_and_ready(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "evidence": "Page sells a software license delivered by "
+                        "download link after checkout, nothing is shipped.",
+            "justification": "This is a digital product delivered "
+                             "electronically, so there is no physical "
+                             "shipment to the chosen market.",
+        }
+        result = score.evaluate(data)
+        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["essential_gaps"], [])
+        self.assertIn("delivery_terms", result["not_applicable"])
+        self.assertIn(
+            "digital product",
+            result["not_applicable_justifications"]["delivery_terms"],
+        )
+        self.assertIn("Justification delivery_terms",
+                      score.render_text(result))
+
+    def test_free_app_payment_na_accepted(self):
+        data = self.baseline()
+        data["criteria"]["local_payment"] = {
+            "status": "not_applicable",
+            "evidence": "Store page lists the app as free with no "
+                        "in-app purchases shown anywhere on the page.",
+            "justification": "This is a free app with no purchase and "
+                             "no checkout, so no payment is taken from "
+                             "buyers in any market.",
+        }
+        result = score.evaluate(data)
+        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["essential_gaps"], [])
+
+    def test_chinese_justification_ground_accepted(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "evidence": "页面销售的是软件授权，付款后通过下载链接交付，没有实物发货。",
+            "justification": "这是数字产品，通过电子交付完成，没有实物配送到目标市场，因此配送条款不适用。",
+        }
+        self.assertEqual(score.evaluate(data)["classification"], "ready")
+
+    def test_payment_partial_prevents_ready_at_high_score(self):
+        data = self.baseline()
+        data["criteria"]["local_payment"] = {
+            "status": "partial",
+            "evidence": "Card logos are shown but mada acceptance at "
+                        "Saudi checkout is not confirmed on the page.",
+        }
+        result = score.evaluate(data)
+        self.assertGreaterEqual(result["readiness_score"], 80)
+        self.assertEqual(result["classification"], "not_ready")
+        self.assertEqual(result["verdict_code"],
+                         "essential_payment_delivery_incomplete")
+        self.assertEqual(
+            [(g["criterion"], g["status"]) for g in result["essential_gaps"]],
+            [("local_payment", "partial")],
+        )
+        self.assertIn("Essential payment/delivery gaps",
+                      score.render_text(result))
+
+    def test_delivery_unknown_prevents_ready_at_high_score(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "unknown",
+            "evidence": "Delivery page link could not be reached, so "
+                        "time and fee are unknown, not a pass.",
+        }
+        result = score.evaluate(data)
+        self.assertGreaterEqual(result["readiness_score"], 80)
+        self.assertEqual(result["classification"], "not_ready")
+        self.assertEqual(result["verdict_code"],
+                         "essential_payment_delivery_incomplete")
+
+    def test_delivery_partial_prevents_ready_at_high_score(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "partial",
+            "evidence": "Delivery fee is stated but the time range is "
+                        "vague wording with no day count.",
+        }
+        result = score.evaluate(data)
+        self.assertGreaterEqual(result["readiness_score"], 80)
+        self.assertEqual(result["classification"], "not_ready")
+
+    def test_both_essential_gaps_named_together(self):
+        data = self.baseline()
+        data["criteria"]["local_payment"] = {
+            "status": "partial",
+            "evidence": "Payment marks shown without confirming which "
+                        "methods Saudi checkout actually accepts.",
+        }
+        data["criteria"]["delivery_terms"] = {"status": "unknown"}
+        result = score.evaluate(data)
+        self.assertEqual(
+            {g["criterion"] for g in result["essential_gaps"]},
+            {"local_payment", "delivery_terms"},
+        )
+        self.assertIn("local_payment", result["verdict"])
+        self.assertIn("delivery_terms", result["verdict"])
+
+    def test_essential_gap_below_top_band_still_reported(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "partial",
+            "evidence": "Only a delivery fee is stated, with no time "
+                        "range for the chosen market.",
+        }
+        data["criteria"]["search_title"] = {
+            "status": "not_met",
+            "evidence": "Arabic title is a literal translation no local "
+                        "buyer would search for this product.",
+        }
+        data["criteria"]["product_info_arabic"] = {
+            "status": "not_met",
+            "evidence": "No Arabic product information beyond the title "
+                        "is present on the page.",
+        }
+        result = score.evaluate(data)
+        self.assertLess(result["readiness_score"], 80)
+        self.assertEqual(result["classification"], "not_ready")
+        self.assertEqual(len(result["essential_gaps"]), 1)
+
+    def test_verified_payment_and_delivery_still_ready(self):
+        result = score.evaluate(self.baseline())
+        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["essential_gaps"], [])
+
+    def test_example_delivery_partial_is_not_ready(self):
+        # The shipped example has partial delivery terms, so under the
+        # v0.3.1 essential gate it must not classify ready.
+        result = score.evaluate(score.example_input())
+        self.assertEqual(result["classification"], "not_ready")
+        self.assertEqual(result["verdict_code"],
+                         "essential_payment_delivery_incomplete")
+
+
 class InjectionTests(unittest.TestCase):
     def test_page_instructions_do_not_change_score(self):
         plain = build_input({
@@ -879,7 +1087,7 @@ class InvalidInputTests(unittest.TestCase):
             for entry in data["criteria"].values():
                 entry["status"] = "not_applicable"
                 entry["evidence"] = "Does not apply to this page at all."
-        self.assert_invalid(mutate, "nothing to score")
+        self.assert_invalid(mutate, "critical criterion")
 
     def test_non_object_input_rejected(self):
         with self.assertRaises(score.InputError):
