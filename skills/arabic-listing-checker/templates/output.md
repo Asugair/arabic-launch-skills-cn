@@ -5,7 +5,7 @@ Default report language is Simplified Chinese. Use the Chinese section below unl
 Rules that apply in every language:
 
 - Name readiness blockers before the score. A good score never overrides a blocker.
-- Name essential payment or delivery gaps before the score too: if `local_payment` or `delivery_terms` is `partial` or `unknown`, the page is not ready however high the estimate is, and the report says which terms are incomplete. If a critical criterion was excluded as `not_applicable`, print its justification so the seller sees the ground.
+- Name essential payment or delivery gaps before the score too: if `local_payment` or `delivery_terms` is `partial` or `unknown`, the page is not ready however high the estimate is, and the report says which terms are incomplete. If a critical criterion was excluded as `not_applicable`, print its `na_reason_code` and justification so the seller sees the ground.
 - Report the readiness estimate and evidence completeness as two separate numbers. If evidence is too thin, withhold the score and say what is missing instead of printing a number.
 - Every problem carries its evidence from the page. No evidence, no finding.
 - Arabic search phrases are hypotheses with a Chinese explanation each in the Chinese report. State next to them that there is no search volume or demand data behind them.
