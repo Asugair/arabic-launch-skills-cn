@@ -199,9 +199,17 @@ CRITICAL_NA_REASONS = {
             "contradictions": (
                 "physical product", "physical shipment is required",
                 "requires physical shipment", "ships physically",
-                "delivery by courier", "实物产品", "需要实物配送",
-                "需要配送", "实物发货", "منتج مادي", "منتجا ماديا",
-                "يتطلب الشحن", "شحن مادي مطلوب", "يسلم بالشحن",
+                "delivery by courier", "paper book", "printed book",
+                "paper edition", "printed edition", "paperback",
+                "hardcover", "by mail", "by post", "postal delivery",
+                "mailed to", "shipped to your address", "physical copy",
+                "实物产品", "需要实物配送", "需要配送", "实物发货",
+                "纸质书", "纸质版", "印刷版", "实体书", "邮寄", "快递配送",
+                "寄送", "منتج مادي", "منتجا ماديا", "يتطلب الشحن",
+                "شحن مادي مطلوب", "يسلم بالشحن", "كتاب ورقي",
+                "نسخة ورقية", "طبعة ورقية", "منتج ورقي", "ورقي",
+                "مطبوع", "بالبريد", "عبر البريد", "يصل بالبريد",
+                "يشحن إلى", "يتم شحنه", "شحن بريدي", "نسخة مادية",
             ),
         },
         "online_service_no_shipment": {
@@ -215,8 +223,14 @@ CRITICAL_NA_REASONS = {
             "contradictions": (
                 "physical product", "physical shipment is required",
                 "requires physical shipment", "ships physically",
+                "paper book", "printed book", "paper edition", "by mail",
+                "by post", "postal delivery", "physical copy",
                 "实物产品", "需要实物配送", "需要配送", "实物发货",
+                "纸质书", "纸质版", "印刷版", "实体书", "邮寄", "快递配送",
                 "منتج مادي", "يتطلب الشحن", "شحن مادي مطلوب",
+                "كتاب ورقي", "نسخة ورقية", "منتج ورقي", "ورقي", "مطبوع",
+                "بالبريد", "عبر البريد", "يصل بالبريد", "يشحن إلى",
+                "يتم شحنه", "نسخة مادية",
             ),
         },
     },
@@ -320,16 +334,19 @@ SEMANTIC_NEGATION_PATTERNS = (
     "غير صحيح", "من غير الصحيح", "لا يصح", "ادعاء", "يدعي", "يزعم",
     "زعم", "ينفي", "منفي", "أنكر", "باطل", "كاذب", "مضلل", "مستحيل",
     "خلاف الحقيقة", "عكس الحقيقة", "لا أساس", "ليس كذلك", "لا بل",
+    "عار عن الصحة", "عار تماما عن الصحة", "لا صحة", "غير حقيقي",
+    "مجرد عنوان", "حسب العنوان فقط", "في الواقع ليس", "الحقيقة أنه ليس",
     # English
     "wrong to say", "wrong to call", "incorrect to say", "incorrect",
     "false claim", "it is false", "untrue", "not true", "not the case",
     "actually not", "not actually", "not really", "mistaken",
     "erroneous", "misleading", "falsely", "denies", "denied",
-    "refutes",
+    "refutes", "in name only", "only in the title", "not in reality",
+    "contrary to the claim", "despite the title",
     # Chinese
     "错误的说法", "说错了", "错误", "不正确", "不属实", "否认", "谎称",
     "误称", "并非事实", "不是事实", "虚假", "实际上不是", "其实不是",
-    "并非如此",
+    "并非如此", "名义上是", "只是标题", "与事实不符", "实际上并非",
 )
 
 # Ambiguity: wording that leaves the product or channel nature
@@ -346,6 +363,17 @@ AMBIGUITY_PATTERNS = (
     "appears to be", "presumably", "probably",
     # Chinese
     "可能", "也许", "或许", "不确定", "不清楚", "是否", "似乎", "大概",
+)
+
+# Adversative connectors introduce a correction to what came before.
+# An affirmation followed by "but" plus opposing product or channel
+# nature is a conflict, even when neither clause uses plain negation:
+# "a digital product in the title, but the book is paper and arrives
+# by mail" denies the selected ground in substance.
+ADVERSATIVE_CONNECTORS = (
+    "لكن", "ولكن", "غير أن", "إلا أن", "في الحقيقة", "فعليا",
+    "في الواقع", "but", "however", "in reality", "actually",
+    "in fact", "despite that", "但是", "然而", "实际上", "其实",
 )
 
 # Conclusion phrases that state the exclusion itself. They are
@@ -589,6 +617,28 @@ def _semantic_or_ambiguity_hit(normalized_text, reason):
     return None
 
 
+def _adversative_conflict(normalized_text, reason):
+    """Return an opposing phrase after an adversative connector.
+
+    The connector alone is harmless ("digital, but no shipment").
+    It becomes a conflict only when the clause after it states the
+    opposing nature for the selected reason, unnegated.
+    """
+    for connector in ADVERSATIVE_CONNECTORS:
+        needle = _normalize_for_match(connector)
+        start = normalized_text.find(needle)
+        while start != -1:
+            tail = normalized_text[start + len(needle):]
+            for phrase, phrase_start in _phrase_occurrences(
+                tail, reason["contradictions"]
+            ):
+                prefix = _clean_for_scan(tail[:phrase_start], reason)
+                if not _contains_negation(prefix[-48:]):
+                    return phrase
+            start = normalized_text.find(needle, start + 1)
+    return None
+
+
 def _check_reason_text(criterion_id, code, reason, field, text):
     """Check one text against the selected reason code.
 
@@ -622,6 +672,16 @@ def _check_reason_text(criterion_id, code, reason, field, text):
             f"({hit!r}). Semantic negation, conflict, or ambiguity "
             "cannot exclude a critical criterion. Judge the "
             "criterion from the page, or mark it unknown."
+        )
+    conflict = _adversative_conflict(normalized, reason)
+    if conflict:
+        raise InputError(
+            f"criteria.{criterion_id}: {field} contradicts the "
+            f"selected not_applicable reason {code!r}: an adversative "
+            f"correction states the opposing nature ({conflict!r}). "
+            "A critical criterion cannot be excluded on conflicting "
+            "evidence. Judge the criterion from the page, mark it "
+            "unknown, or provide clearer evidence for human review."
         )
     for phrase, start in _phrase_occurrences(
         normalized, reason["contradictions"]
@@ -1355,6 +1415,35 @@ def render_criteria(as_json):
     return "\n".join(lines)
 
 
+def parse_input(raw):
+    """Parse raw JSON bytes or text exactly as the CLI does.
+
+    Duplicate fields at any nesting level, invalid UTF-8, and
+    malformed JSON raise InputError. A UTF-8 BOM is accepted.
+    The web API imports this function so CLI and API validation
+    cannot drift apart.
+    """
+    if isinstance(raw, (bytes, bytearray)):
+        try:
+            raw = bytes(raw).decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise InputError(
+                "Input is not valid UTF-8. Send UTF-8 JSON; Arabic "
+                "and Chinese text and a UTF-8 BOM are accepted."
+            ) from exc
+    if not isinstance(raw, str):
+        raise InputError("Input must be JSON text.")
+    try:
+        return json.loads(raw.lstrip("\ufeff"), object_pairs_hook=_unique_fields)
+    except InputError:
+        raise
+    except json.JSONDecodeError as exc:
+        raise InputError(
+            f"Input is not valid JSON: {exc.msg} at line {exc.lineno} "
+            f"column {exc.colno}."
+        ) from exc
+
+
 def _unique_fields(pairs):
     fields = {}
     for key, value in pairs:
@@ -1419,7 +1508,7 @@ def main(argv=None):
                 )
                 return 2
             if hasattr(sys.stdin, "buffer"):
-                raw = sys.stdin.buffer.read().decode("utf-8-sig")
+                raw = sys.stdin.buffer.read()
             else:
                 raw = sys.stdin.read()
     except (OSError, UnicodeError) as error:
@@ -1427,9 +1516,9 @@ def main(argv=None):
         return 2
 
     try:
-        data = json.loads(raw, object_pairs_hook=_unique_fields)
+        data = parse_input(raw)
     except (ValueError, InputError, RecursionError) as error:
-        print(f"Error: input is not valid JSON: {error}", file=sys.stderr)
+        print(f"Error: {error}", file=sys.stderr)
         return 2
 
     try:
