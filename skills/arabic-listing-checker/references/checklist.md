@@ -21,7 +21,7 @@ Every criterion gets exactly one status. Judge from the page itself, not from wh
 | `partial` | Present but partial, unclear, or inconsistent | Half points | Required |
 | `not_met` | Checked the page and the item is missing, wrong, or only claimed without page evidence | 0 | Required |
 | `unknown` | Could not check: not provided, page or link unreachable, or fact not decidable from what was given | 0 | Optional note |
-| `not_applicable` | The criterion truly cannot apply to this page or category | Excluded from the denominator | Optional reason |
+| `not_applicable` | The criterion truly cannot apply to this page or category | Excluded from the denominator | Optional reason; for critical criteria, page evidence plus a written justification naming an accepted ground are required |
 
 Rules that keep the statuses honest:
 
@@ -60,6 +60,26 @@ Explicit blockers are input objects with a `type` and text `evidence`, for probl
 
 Critical unknowns: `local_payment`, `delivery_terms`, `specs_comparable`, and `policy_consistency` are critical criteria. If any of them is `unknown`, the page cannot be classified ready even in the top score band. The verdict code is `close_critical_unknowns`. Ready cannot rest on unverified payment, delivery, or information.
 
+Essential payment and delivery gate: `local_payment` and `delivery_terms` carry essential information, not just weighted points. If either is `partial` or `unknown`, the page cannot be classified ready however high the score is. In the top score band the verdict code is `essential_payment_delivery_incomplete`, and the output names each gap in `essential_gaps` in JSON and in the text report at any score. A justified `not_applicable` on either criterion, such as electronic delivery for a digital product, is complete information about that criterion and is not a gap.
+
+## Critical criteria and not_applicable
+
+A critical criterion cannot be bypassed by relabeling missing information as `not_applicable`. The script accepts `not_applicable` on a critical criterion only when both are present:
+
+1. Page evidence showing the nature of the product or channel, quoted or closely paraphrased like any other evidence.
+2. A written `justification` field, specific to this product or channel, naming an accepted ground for that criterion from the table below. The justification is printed in the report so the seller can see why the criterion was excluded.
+
+Generic wording is rejected: "not relevant", "not needed", "does not apply", "the seller did not provide it", and their Chinese and Arabic equivalents never justify skipping a critical criterion. Missing information is `unknown` or `not_met`.
+
+| Critical criterion | Accepted grounds, with examples | Never accepted |
+| --- | --- | --- |
+| `local_payment` | The product is free with no purchase and no checkout, for example a free app with no in-app purchases, or a lead generation page that takes no payment. The justification names that nature, for example "free app with no purchase and no checkout, so no payment is taken" | A paid product whose seller prefers to arrange payment later, payment handled off-page without naming how, or local methods simply not shown yet |
+| `delivery_terms` | The product is digital and delivered electronically, for example a software license by download, subscription access, or an online service with no physical shipment. The justification names that nature, for example "digital product delivered electronically, no physical shipment to the chosen market" | A physical product with delivery time or fee unstated, pickup mentioned without terms, or shipping arranged later by message |
+| `specs_comparable` | There are no technical specifications to compare, for example a single handmade one-off piece or a creative service with no specifications | Specifications exist but are only in English, differ between versions, or were not provided |
+| `policy_consistency` | No seller policy text exists and platform policies govern exclusively, named as such in the justification | Seller policies exist but are stale, copied, contradictory, or not yet written |
+
+When in doubt, do not use `not_applicable` on a critical criterion. Judge it from the page, or mark it `unknown` and let the gates hold the ready verdict back.
+
 ## Criteria
 
 ### Arabic search and language, 25 points
@@ -85,7 +105,7 @@ Brand pronunciation: ask the seller for the intended pronunciation first, as a p
 | `returns_warranty` (6) | Returns, warranty, and who pays return shipping are explicit | Return window, warranty path, and who pays return shipping all stated in plain language | Returns allowed but cost or warranty path unclear | No returns or warranty information |
 | `arabic_support` (4) | Arabic support path or WhatsApp contact is visible where appropriate | Arabic support or WhatsApp contact visible on the page | Support exists but English only or hard to find | No visible support path |
 
-`local_payment` and `delivery_terms` are critical criteria. Judged `not_met`, each raises its blocker. Left `unknown`, each prevents a ready classification.
+`local_payment` and `delivery_terms` are critical and essential criteria. Judged `not_met`, each raises its blocker. Judged `partial` or left `unknown`, each prevents a ready classification at any score, because essential payment and delivery information is incomplete.
 
 ### Local fit, 25 points
 
@@ -117,8 +137,9 @@ These bands describe the preliminary estimate only. They are not spending advice
 | --- | --- | --- |
 | Evidence completeness below 70 percent | `withheld_insufficient_evidence` | `insufficient_evidence`, score is null |
 | Any blocker, any score | `not_ready` | `not_ready_blocked` |
-| 80 to 100 with a critical criterion unknown | `not_ready` | `close_critical_unknowns` |
-| 80 to 100, no blockers, no critical unknowns | `ready` | `no_obvious_blockers`: no obvious blockers found in this check, any small test spend remains the seller's decision after closing the listed unknowns |
+| 80 to 100 with payment or delivery `partial` or `unknown` | `not_ready` | `essential_payment_delivery_incomplete` |
+| 80 to 100 with another critical criterion unknown | `not_ready` | `close_critical_unknowns` |
+| 80 to 100, no blockers, payment and delivery complete, no critical unknowns | `ready` | `no_obvious_blockers`: no obvious blockers found in this check, any small test spend remains the seller's decision after closing the listed unknowns |
 | 60 to 79 | `not_ready` | `fix_gaps`: fix trust gaps before scaling spend, and close the listed unknowns first |
 | 40 to 59 | `not_ready` | `fix_before_spending` |
 | 0 to 39 | `not_ready` | `do_not_launch_in_this_form` |
