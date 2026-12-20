@@ -1,47 +1,77 @@
-# Arabic Listing Check: Example Hair Styling Device
+# 示例检查：美发造型电器（虚构示例）
 
-Market: Saudi Arabia
-Score: 52/100
-Verdict: Fix before spending
+这是一个格式示例，基于常见的公开页面模式虚构而成，不针对任何真实品牌。示例中的页面证据是设定好的，用来演示 0.3.0 的报告写法：每项判断带证据，分数与证据完整度分开，图片没看就明说。
 
-This is a format example based on common public-page patterns. It is not a claim about a named brand.
+说明：本示例的分数和证据完整度由维护者在 2026-12-20 实际运行 0.3.0 评分引擎得出，输入保存在同目录 `sample-input.json`，可用 `python3 scripts/score.py --json examples/sample-input.json` 复现。
 
-## Top 3 conversion risks
+目标市场：沙特阿拉伯｜渠道：独立站产品页｜买家：沙特本地消费者
 
-1. The Saudi page shows SAR prices but the main copy is English, so Arabic search and trust are weak.
-2. Payment logos focus on non-Saudi installment brands, with no clear mada, Tabby, or Tamara signal.
-3. Returns are allowed, but the buyer pays return shipping and voltage guidance is buried on product pages.
+上线阻断项：配送。页面没有写清到沙特的配送时效和运费，买家在结账前无法判断总成本。证据：示例页面只写了价格，没有配送说明。阻断项未解决前，不给「可以上线」的结论，分数再高也不覆盖阻断项。
 
-## Arabic search phrases
+上线就绪度初步估计：37.0/100，仅基于示例中设定的页面证据，用于排修复优先级，不是销量预测。
+证据完整度：84.0%。与就绪度分开报告。本示例中图片未提供、品牌发音未提供，相关项记为未知，完整度因此不会是满的。引擎分类为 `not_ready`，判定码 `not_ready_blocked`，因为配送阻断项未解决。
+结论：先修配送说明和阿拉伯语标题，再考虑投放。
+图片检查：本次未查看产品图片，示例没有提供图片。图片相关项记为 `unknown`，不代表图片没有问题。
 
-Hypotheses unless measured data is provided:
+## 最大的 3 个风险
 
-- استشوار شعر
-- مصفف شعر
-- فرشاة استشوار
-- مجفف شعر احترافي
-- استشوار للشعر الكثيف
+1. 沙特页面标了沙特里亚尔价格，但主文案是英文，阿拉伯语标题弱。证据：示例页面标题以英文为主，阿拉伯语只有品牌名。沙特买家用阿拉伯语搜索时很难找到这一页。
+2. 支付标识以非沙特的分期品牌为主，没有清楚的 mada、Tabby 或 Tamara 信号。证据：示例页面页脚的支付标识。注意：只能展示你实际支持的支付方式，不能为了好看加上去。
+3. 退货政策写了可以退，但退货运费由买家承担，电压说明埋在页面深处。证据：示例页面退货条款与规格区。电压对沙特买家是购买前必须确认的信息，埋得深等于没写。
 
-## Brand name in Arabic
+## 逐项状态示例（节选）
 
-- Suggested spelling: use one consistent Arabic spelling everywhere
-- Pronunciation: check that Saudi buyers say it the way the brand expects
-- Risk: inconsistent spelling splits search and word of mouth
+完整检查按 `references/checklist.md` 逐项记录状态和证据。这里节选几项演示写法：
 
-## Trust gaps
+- 阿拉伯语标题使用当地买家搜索词：`partial`。证据：阿拉伯语标题存在，但只有品牌名，没有买家会搜的产品词。
+- 本地支付信号：`partial`。证据：有支付标识，但不是沙特买家熟悉的本地方式，且未说明实际支持情况。
+- 配送时效与运费：`not_met`，且为上线阻断项。证据：页面未写配送时效和运费。
+- 品牌名阿拉伯语写法：`unknown`。证据：示例品牌为虚构，卖家未提供发音，也没有官方阿拉伯语名，发音未核实。
+- 图片内文字与版式：`unknown`。证据：未提供图片，未查看。
+- 电压说明：`partial`。证据：规格区有电压信息，但位置深，阿拉伯语版本未突出。
 
-- Payment: local payment signals missing or unclear
-- Delivery: Saudi time and fee must be explicit before checkout
-- Returns and warranty: return cost and warranty path need plain Arabic
-- Arabic support: no visible Arabic support path
+## 阿拉伯语搜索词建议（假设）
 
-## Fix before spending
+以下词是根据沙特买家用语推测的语言假设，没有搜索量、需求量或排名数据支撑。请用平台后台数据、小额广告测试验证，或联系付费数据服务：
 
-- Publish an Arabic product page with Saudi search language
-- Show mada, Apple Pay, Tabby, or Tamara only if actually supported
-- Put voltage, delivery, returns, and warranty in plain Arabic above the fold
+- استشوار شعر：沙特买家找吹风造型类产品时常用的口语产品词
+- مصفف شعر：偏正式的说法，可能出现在搜索和类目里
+- فرشاة استشوار：带刷头的造型工具，买家按形态找产品时的说法
+- مجفف شعر احترافي：强调专业款时的组合词
+- استشوار للشعر الكثيف：按发质找产品时的组合词，假设买家会这样搜
 
-## Needs human local verification
+## 品牌名阿拉伯语
 
-- Whether the Arabic phrases match real buyer search in this category
-- Whether the price still feels fair after shipping and return risk
+- 官方阿拉伯语名：未提供，示例品牌为虚构
+- 你确认的发音：未提供，发音未核实。请提供拼音式发音标注、短语音，或标注重音的拉丁拼写后再定写法
+- 建议写法：发音确认前不给定稿写法。任何先写的阿拉伯语拼写都是猜测，必须标注为猜测
+- 风险：多处写法不一致会分散搜索和口碑传播，未核实的拼写可能被当地买家读成完全不同的音
+
+## 支付、配送、退货与客服缺口
+
+- 支付：本地支付信号缺失或不清楚，只展示实际支持的方式
+- 配送：到沙特的时效和运费必须在结账前写明，这是本示例的阻断项
+- 退货与保修：退货运费由谁承担、保修路径，用通俗阿拉伯语写清
+- 阿拉伯语客服：页面上没有可见的阿拉伯语客服入口
+
+## 修复顺序
+
+先修，再考虑投放：
+
+- 补上到沙特的配送时效、运费和总成本说明，解除阻断项
+- 发布阿拉伯语产品页，标题带沙特买家会搜的产品词
+- 把电压、退货、保修用阿拉伯语放到页面上部
+- 只展示实际支持的本地支付方式，如 mada、Apple Pay、Tabby、Tamara 中你真正开通的
+
+随后修：
+
+- 提供产品图片做视觉检查：图内中文残留、阿拉伯语版式、尺码与规格图一致性
+- 确认品牌发音或官方阿拉伯语名后，统一全站写法
+
+## 需要当地人工核实
+
+- 上面的阿拉伯语搜索词是否贴合该品类沙特买家的真实搜索
+- 加上运费和退货风险后，价格在沙特买家眼里是否仍合理
+- 图片的文化适配与图内阿拉伯语质量，本示例未查看图片
+
+本检查由装在你自己 AI Agent 里的 Arabic Launch 免费 Skill 完成，检查一个页面、一个市场。完整关键词库、竞品与消费者研究、整页阿拉伯语重写、真实当地用户测试和上线计划为付费服务，请在 GitHub 仓库开标题以 `[Arabic Launch]` 开头的 Issue 联系。

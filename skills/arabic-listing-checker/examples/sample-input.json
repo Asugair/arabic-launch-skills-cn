@@ -1,0 +1,18 @@
+{"market":"SA","product":"Fictional hair styling appliance","category":"beauty appliance","channel":"independent store","brand_pronunciation_confirmed":false,"criteria":{
+"search_title":{"status":"partial","evidence":"Arabic title exists but is only the brand name, without the product words a Saudi buyer would search."},
+"product_info_arabic":{"status":"partial","evidence":"Some benefits are in Arabic, but size, compatibility, and warnings are English only or buried."},
+"brand_name_arabic":{"status":"unknown","evidence":"Fictional brand, seller provided no intended pronunciation and no official Arabic name, so pronunciation is unverified."},
+"dialect_fit":{"status":"partial","evidence":"Arabic is understandable but generic, with no clear Saudi register on the product page."},
+"price_total_clarity":{"status":"partial","evidence":"Price is shown in Saudi riyals, but total cost with delivery is not clear before checkout."},
+"local_payment":{"status":"partial","evidence":"Payment badges are mainly non-Saudi installment brands, with no clear mada, Tabby, or Tamara signal."},
+"delivery_terms":{"status":"not_met","evidence":"Page states no delivery time range and no delivery fee to Saudi Arabia."},
+"returns_warranty":{"status":"partial","evidence":"Returns are allowed but return shipping is paid by the buyer and the warranty path is unclear."},
+"arabic_support":{"status":"not_met","evidence":"No visible Arabic support path or WhatsApp contact on the page."},
+"local_use_constraints":{"status":"partial","evidence":"Voltage information sits deep in the specifications and is not highlighted in Arabic."},
+"cultural_fit":{"status":"unknown","evidence":"Product images were not provided and were not viewed, so imagery fit is unknown."},
+"seasonal_timing":{"status":"partial","evidence":"Seasonal mention is generic and not tied to the selling season in Saudi Arabia."},
+"competitor_framing":{"status":"unknown","evidence":"No competitor framing was provided in the sample page evidence."},
+"mobile_rtl":{"status":"partial","evidence":"Arabic renders right-to-left but the main copy is English and Arabic layout is secondary."},
+"first_screen_benefit":{"status":"partial","evidence":"Main benefit appears in English first, so an Arabic buyer must work to find it."},
+"specs_comparable":{"status":"partial","evidence":"Specifications are scattered and voltage is buried, with no single comparable table."},
+"policy_consistency":{"status":"partial","evidence":"Policy text is generic copied text, consistent but not written for Saudi Arabia."}}}
