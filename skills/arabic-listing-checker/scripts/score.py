@@ -29,11 +29,14 @@ Rules enforced here:
     never a pass.
   - unknown earns no points and lowers evidence completeness.
   - not_applicable leaves the denominator entirely. For a critical
-    criterion it is accepted only with a specific written justification
-    tied to the nature of the product or channel, naming an accepted
-    ground for that criterion. Generic wording such as "not relevant" or
-    "does not apply" is rejected, so a critical criterion cannot be
-    bypassed by relabeling missing information.
+    criterion it is accepted only with an explicit reason code from the
+    closed list for that criterion, page evidence showing that nature,
+    and a written justification affirming the same reason. The evidence
+    and justification are also scanned for negation and contradiction
+    around the affirming phrases in Arabic, Chinese, and English, so a
+    sentence such as "this is not a digital product" cannot pass by
+    containing the words "digital product". Generic wording such as
+    "not relevant" or "does not apply" is rejected.
   - Essential payment and delivery information must be complete for a
     ready classification. local_payment or delivery_terms judged partial
     or unknown prevents ready however high the score is, and the gap is
@@ -62,6 +65,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 
 # Stable criterion ids. Do not rename: saved inputs and tests depend on them.
 # Points sum to 100. Order matches references/checklist.md.
@@ -131,42 +135,168 @@ CRITICAL_CRITERIA = {
 ESSENTIAL_CRITERIA = ("local_payment", "delivery_terms")
 ESSENTIAL_GAP_STATUSES = ("partial", "unknown")
 
-# A critical criterion may be not_applicable only on an accepted ground
-# tied to what the product or channel actually is. The justification must
-# name one of these grounds in English, Chinese, or Arabic. Grounds are
-# deliberately narrow: a paid physical product has payment and delivery,
-# and a seller policy page has policies to keep consistent.
-CRITICAL_NA_GROUNDS = {
-    "local_payment": (
-        "free product", "free app", "free download", "no purchase",
-        "no checkout", "nothing to pay", "no payment is taken",
-        "lead generation only", "no in-app purchase",
-        "免费应用", "免费产品", "免费下载", "无需付款", "没有结账",
-        "不收取付款", "منتج مجاني", "تطبيق مجاني", "لا يوجد دفع",
-        "بدون شراء", "لا يتم تحصيل أي دفع",
-    ),
-    "delivery_terms": (
-        "digital product", "digital download", "delivered electronically",
-        "electronic delivery", "online service", "subscription access",
-        "software license", "no physical shipment",
-        "数字产品", "电子交付", "在线服务", "下载交付", "无实物配送",
-        "منتج رقمي", "تسليم إلكتروني", "خدمة عبر الإنترنت",
-        "تحميل رقمي", "لا يوجد شحن مادي",
-    ),
-    "specs_comparable": (
-        "no technical specifications", "no specifications to compare",
-        "single handmade", "one-off handmade",
-        "creative service with no specifications",
-        "没有技术规格", "无规格可比", "手工孤品",
-        "لا توجد مواصفات تقنية", "قطعة يدوية فريدة",
-    ),
-    "policy_consistency": (
-        "platform policies govern exclusively", "no seller policy text",
-        "marketplace policies apply exclusively",
-        "平台政策统一适用", "没有卖家政策文本",
-        "سياسات المنصة تنطبق حصريا", "لا يوجد نص سياسة للبائع",
-    ),
+# A critical criterion may be not_applicable only for an explicit reason
+# code from this closed list, chosen by the agent for that criterion.
+# Free text alone never opens the gate: page evidence and the written
+# justification must both affirm the selected reason, and neither may
+# negate or contradict it. The affirming phrases below are a consistency
+# check on the selected code, not a keyword search for any accepted
+# ground. Grounds are deliberately narrow: a paid physical product has
+# payment and delivery, and a seller policy page has policies to keep
+# consistent.
+CRITICAL_NA_REASONS = {
+    "local_payment": {
+        "free_no_payment": {
+            "label": "Free product, app, or download with no purchase, checkout, or payment taken",
+            "affirm": (
+                "free product", "free app", "free download", "no purchase",
+                "no checkout", "nothing to pay", "no payment is taken",
+                "no in-app purchase", "no in app purchase",
+                "免费应用", "免费产品", "免费下载", "无需付款", "没有结账",
+                "不收取付款", "منتج مجاني", "تطبيق مجاني", "تنزيل مجاني",
+                "لا يوجد دفع", "بدون شراء", "لا يتم تحصيل أي دفع",
+                "لا توجد عمليات شراء داخل التطبيق",
+            ),
+            "contradictions": (
+                "paid product", "paid app", "requires payment",
+                "payment is required", "checkout payment",
+                "in-app purchases are offered", "in app purchases are offered",
+                "付费产品", "付费应用", "需要付款", "منتج مدفوع",
+                "تطبيق مدفوع", "يتطلب الدفع", "الدفع مطلوب",
+            ),
+        },
+        "lead_generation_no_payment": {
+            "label": "Lead generation page that takes no payment",
+            "affirm": (
+                "lead generation only", "lead generation page",
+                "no payment is taken", "no checkout",
+                "仅用于获客", "不收取付款", "صفحة توليد عملاء محتملين",
+                "لا يتم تحصيل أي دفع",
+            ),
+            "contradictions": (
+                "paid product", "requires payment", "payment is required",
+                "付费产品", "需要付款", "منتج مدفوع", "يتطلب الدفع",
+            ),
+        },
+    },
+    "delivery_terms": {
+        "digital_electronic_delivery": {
+            "label": "Digital product or download delivered electronically with no physical shipment",
+            "affirm": (
+                "digital product", "digital download", "delivered electronically",
+                "electronic delivery", "download delivery", "delivered by download",
+                "instant download", "no physical shipment",
+                "数字产品", "电子交付", "下载交付", "下载链接交付",
+                "无实物配送", "没有实物发货", "منتج رقمي", "منتجا رقميا",
+                "تسليم إلكتروني", "يسلم إلكترونيا", "تحميل رقمي",
+                "لا يوجد شحن مادي", "بدون شحن مادي",
+            ),
+            "contradictions": (
+                "physical product", "physical shipment is required",
+                "requires physical shipment", "ships physically",
+                "delivery by courier", "实物产品", "需要实物配送",
+                "需要配送", "实物发货", "منتج مادي", "منتجا ماديا",
+                "يتطلب الشحن", "شحن مادي مطلوب", "يسلم بالشحن",
+            ),
+        },
+        "online_service_no_shipment": {
+            "label": "Online service, subscription access, or software license with no physical shipment",
+            "affirm": (
+                "online service", "subscription access", "software license",
+                "no physical shipment", "在线服务", "订阅访问", "软件授权",
+                "无实物配送", "没有实物发货", "خدمة عبر الإنترنت",
+                "خدمة إلكترونية", "ترخيص برنامج", "لا يوجد شحن مادي",
+            ),
+            "contradictions": (
+                "physical product", "physical shipment is required",
+                "requires physical shipment", "ships physically",
+                "实物产品", "需要实物配送", "需要配送", "实物发货",
+                "منتج مادي", "يتطلب الشحن", "شحن مادي مطلوب",
+            ),
+        },
+    },
+    "specs_comparable": {
+        "no_technical_specifications": {
+            "label": "No technical specifications exist to compare",
+            "affirm": (
+                "no technical specifications", "no specifications to compare",
+                "没有技术规格", "无规格可比", "لا توجد مواصفات تقنية",
+                "لا توجد مواصفات للمقارنة",
+            ),
+            "contradictions": (
+                "technical specifications are listed", "has technical specifications",
+                "specifications table", "有技术规格", "规格表",
+                "توجد مواصفات تقنية", "جدول مواصفات",
+            ),
+        },
+        "unique_handmade_no_specs": {
+            "label": "Single handmade or one-off piece with no specifications to compare",
+            "affirm": (
+                "single handmade", "one-off handmade", "one off handmade",
+                "手工孤品", "قطعة يدوية فريدة", "قطعة واحدة مصنوعة يدويا",
+            ),
+            "contradictions": (
+                "technical specifications are listed", "has technical specifications",
+                "specifications table", "有技术规格", "规格表",
+                "توجد مواصفات تقنية", "جدول مواصفات",
+            ),
+        },
+        "creative_service_no_specs": {
+            "label": "Creative service with no specifications to compare",
+            "affirm": (
+                "creative service with no specifications",
+                "creative service", "创意服务", "خدمة إبداعية",
+            ),
+            "contradictions": (
+                "technical specifications are listed", "has technical specifications",
+                "specifications table", "有技术规格", "规格表",
+                "توجد مواصفات تقنية", "جدول مواصفات",
+            ),
+        },
+    },
+    "policy_consistency": {
+        "platform_policy_exclusive": {
+            "label": "Platform or marketplace policies govern exclusively",
+            "affirm": (
+                "platform policies govern exclusively",
+                "marketplace policies apply exclusively",
+                "平台政策统一适用", "平台政策专属适用",
+                "سياسات المنصة تنطبق حصريا",
+            ),
+            "contradictions": (
+                "seller policies apply", "seller policy text exists",
+                "卖家政策适用", "卖家政策文本存在",
+                "سياسات البائع تنطبق", "يوجد نص سياسة للبائع",
+            ),
+        },
+        "no_seller_policy_text": {
+            "label": "No seller policy text exists to keep consistent",
+            "affirm": (
+                "no seller policy text", "没有卖家政策文本",
+                "لا يوجد نص سياسة للبائع",
+            ),
+            "contradictions": (
+                "seller policy text exists", "seller policies apply",
+                "卖家政策文本存在", "卖家政策适用",
+                "يوجد نص سياسة للبائع", "سياسات البائع تنطبق",
+            ),
+        },
+    },
 }
+
+# Negation markers checked in the window before an affirming or
+# contradicting phrase, across the three report languages. A negated
+# affirmation never counts, and its presence rejects the exclusion.
+NEGATION_MARKERS = (
+    # English
+    "not", "no", "never", "isnt", "isn't", "arent", "aren't", "dont",
+    "don't", "doesnt", "doesn't", "cannot", "cant", "can't", "non",
+    # Arabic, including common dialect forms
+    "ليس", "ليست", "لست", "لا", "غير", "مو", "مش", "ما هو", "ماهو",
+    "ماهي", "لم", "لن", "بدون",
+    # Chinese
+    "不是", "并非", "非", "没有", "没", "不",
+)
 
 MIN_JUSTIFICATION_LENGTH = 40
 
@@ -185,7 +315,7 @@ TOP_LEVEL_KEYS = {
     "market", "product", "category", "channel",
     "brand_pronunciation_confirmed", "criteria", "blockers", "page_text",
 }
-CRITERION_KEYS = {"id", "status", "evidence", "justification"}
+CRITERION_KEYS = {"id", "status", "evidence", "justification", "na_reason_code"}
 BLOCKER_KEYS = {"type", "evidence"}
 
 MIN_EVIDENCE_LENGTH = 8
@@ -221,40 +351,164 @@ def _check_evidence(evidence, where):
     return text
 
 
-def _check_critical_na_justification(criterion_id, justification):
+def _normalize_for_match(text):
+    """Normalize text for negation-aware phrase matching.
+
+    Case, punctuation, spacing, Arabic diacritics and tatweel, and
+    common Arabic letter variants must not let a negated affirmation
+    slip past, or block a plainly written legitimate one.
+    """
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"[\u064b-\u0652\u0640]", "", text)
+    text = text.translate(str.maketrans({
+        "إ": "ا", "أ": "ا", "آ": "ا", "ى": "ي", "ؤ": "و", "ئ": "ي",
+    }))
+    text = re.sub(r"[\u060c\u061b\u061f\u3001\u3002\uff0c\uff1b\uff1f]", " ", text)
+    text = re.sub(r"[^0-9a-z\u0600-\u06ff\u4e00-\u9fff]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _phrase_occurrences(normalized_text, phrases):
+    """Yield (phrase, start) for every normalized phrase occurrence."""
+    for phrase in phrases:
+        needle = _normalize_for_match(phrase)
+        if not needle:
+            continue
+        start = normalized_text.find(needle)
+        while start != -1:
+            yield phrase, start
+            start = normalized_text.find(needle, start + 1)
+
+
+def _is_negated(normalized_text, start, affirm_phrases=()):
+    """True when a negation marker sits just before position start.
+
+    Other affirming phrases inside the window are removed first, so a
+    legitimate chain such as "free app with no purchase and no
+    checkout" does not read its own affirmations as negation.
+    """
+    window = normalized_text[max(0, start - 28):start]
+    for phrase in affirm_phrases:
+        window = window.replace(_normalize_for_match(phrase), " ")
+    tokens = window.split()
+    for marker in NEGATION_MARKERS:
+        normalized_marker = _normalize_for_match(marker)
+        if not normalized_marker:
+            continue
+        if " " in normalized_marker:
+            if normalized_marker in window:
+                return True
+        elif normalized_marker in tokens:
+            return True
+        elif len(normalized_marker) >= 2 and any(
+            token.endswith(normalized_marker) for token in tokens[-3:]
+        ):
+            # Chinese and Arabic negation often attaches to the word
+            # before the phrase with no space, for example 不是数字产品
+            # or ليسمنتجا in sloppy spacing.
+            return True
+    return False
+
+
+def _check_reason_text(criterion_id, code, reason, field, text):
+    """Check one text against the selected reason code.
+
+    Returns True when the text affirms the reason without negation.
+    Raises when the text negates the affirmation or states a
+    contradiction, because either one means the selected reason does
+    not describe this product or channel.
+    """
+    normalized = _normalize_for_match(text)
+    affirmed = False
+    for phrase, start in _phrase_occurrences(normalized, reason["affirm"]):
+        if _is_negated(normalized, start, reason["affirm"]):
+            raise InputError(
+                f"criteria.{criterion_id}: {field} negates the selected "
+                f"not_applicable reason {code!r} near {phrase!r}. A "
+                "negated ground cannot exclude a critical criterion. "
+                "Judge the criterion from the page, or mark it unknown."
+            )
+        affirmed = True
+    for phrase, start in _phrase_occurrences(
+        normalized, reason["contradictions"]
+    ):
+        if not _is_negated(normalized, start, reason["affirm"]):
+            raise InputError(
+                f"criteria.{criterion_id}: {field} contradicts the "
+                f"selected not_applicable reason {code!r} near "
+                f"{phrase!r}. Judge the criterion from the page, or "
+                "mark it unknown."
+            )
+    return affirmed
+
+
+def _check_critical_na(criterion_id, code, justification, evidence):
     """Accept not_applicable on a critical criterion only on a real ground.
 
-    The justification must be a specific written statement tied to the
-    nature of the product or channel and must name an accepted ground for
-    this criterion. Missing, short, or generic wording is rejected, so
-    missing payment, delivery, specification, or policy information
-    cannot be relabeled out of the denominator.
+    Three things must agree: an explicit reason code from the closed
+    list for this criterion, page evidence affirming that reason, and a
+    written justification affirming the same reason. Negation or
+    contradiction in either text rejects the exclusion. This is a
+    structured consistency check, not semantic understanding: the agent
+    remains responsible for the truth of the evidence it quotes.
     """
-    grounds = CRITICAL_NA_GROUNDS[criterion_id]
-    examples = ", ".join(grounds[:4])
-    if not justification:
+    reasons = CRITICAL_NA_REASONS[criterion_id]
+    valid_codes = ", ".join(sorted(reasons))
+    if not code:
         raise InputError(
             f"criteria.{criterion_id}: {criterion_id} is a critical "
-            "criterion, so not_applicable requires a justification field "
-            "naming a ground tied to the nature of the product or "
-            f"channel, for example: {examples}. Missing information is "
-            "unknown or not_met, never not_applicable."
+            "criterion, so not_applicable requires an explicit "
+            f"na_reason_code from the closed list for this criterion: "
+            f"{valid_codes}. Free-text justification alone never opens "
+            "the gate. Missing information is unknown or not_met, "
+            "never not_applicable."
+        )
+    if code not in reasons:
+        raise InputError(
+            f"criteria.{criterion_id}: na_reason_code {code!r} is not an "
+            f"accepted reason for this criterion. Valid codes: "
+            f"{valid_codes}."
+        )
+    reason = reasons[code]
+    if not justification:
+        raise InputError(
+            f"criteria.{criterion_id}: not_applicable with reason "
+            f"{code!r} also requires a justification field affirming "
+            f"that reason: {reason['label']}. The justification is "
+            "printed in the report so the seller can see the ground."
         )
     text = justification.strip()
-    lowered = text.lower()
-    # Chinese carries more meaning per character, so count CJK
-    # characters double toward the minimum length.
-    weighted_length = sum(2 if ord(char) > 0x2E7F else 1 for char in text)
-    if weighted_length < MIN_JUSTIFICATION_LENGTH or not any(
-        ground in lowered for ground in grounds
+    if not _check_reason_text(
+        criterion_id, code, reason, "evidence", evidence
+    ):
+        raise InputError(
+            f"criteria.{criterion_id}: evidence does not affirm the "
+            f"selected not_applicable reason {code!r} "
+            f"({reason['label']}). Quote page evidence showing that "
+            "nature, or judge the criterion or mark it unknown."
+        )
+    if not _check_reason_text(
+        criterion_id, code, reason, "justification", text
     ):
         raise InputError(
             f"criteria.{criterion_id}: justification {justification!r} "
-            "does not name an accepted ground for skipping this critical "
-            "criterion. Generic wording such as 'not relevant' or 'does "
-            "not apply' is rejected. State the product or channel nature "
-            f"specifically, for example: {examples}. If no accepted "
-            "ground fits, judge the criterion or mark it unknown."
+            f"does not affirm the selected not_applicable reason "
+            f"{code!r} ({reason['label']}). Generic wording such as "
+            "'not relevant' or 'does not apply' is rejected, and text "
+            "affirming a different reason does not open this gate."
+        )
+    # Negation and contradiction are checked before length, so a short
+    # negated ground is reported as negated, not merely as short.
+    # Chinese carries more meaning per character, so count CJK
+    # characters double toward the minimum length.
+    weighted_length = sum(2 if ord(char) > 0x2E7F else 1 for char in text)
+    if weighted_length < MIN_JUSTIFICATION_LENGTH:
+        raise InputError(
+            f"criteria.{criterion_id}: justification {justification!r} "
+            "is too short to affirm the selected reason "
+            f"{code!r} ({reason['label']}). State the product or "
+            "channel nature specifically. If no accepted reason fits, "
+            "judge the criterion or mark it unknown."
         )
     return text
 
@@ -298,7 +552,7 @@ def _normalize_criteria(raw):
                 f"Allowed keys: {sorted(CRITERION_KEYS)}."
             )
         criterion_id = entry.get("id")
-        if criterion_id not in CRITERIA_BY_ID:
+        if not isinstance(criterion_id, str) or criterion_id not in CRITERIA_BY_ID:
             raise InputError(
                 f"Unknown criterion id {criterion_id!r}. Valid ids: "
                 + ", ".join(CRITERIA_BY_ID)
@@ -326,17 +580,32 @@ def _normalize_criteria(raw):
                     f"criteria.{criterion_id}: justification must be a text string."
                 )
             justification = justification.strip() or None
+        na_reason_code = entry.get("na_reason_code")
+        if na_reason_code is not None:
+            if not isinstance(na_reason_code, str):
+                raise InputError(
+                    f"criteria.{criterion_id}: na_reason_code must be a text string."
+                )
+            na_reason_code = na_reason_code.strip().lower() or None
+        if na_reason_code and not (
+            status == "not_applicable" and criterion_id in CRITICAL_CRITERIA
+        ):
+            raise InputError(
+                f"criteria.{criterion_id}: na_reason_code applies only to "
+                "a critical criterion judged not_applicable."
+            )
         if status == "not_applicable" and criterion_id in CRITICAL_CRITERIA:
-            # Evidence must show the product or channel nature on the page,
-            # and the justification must name an accepted ground. A bare
+            # Reason code, page evidence, and justification must agree,
+            # with no negation or contradiction in either text. A bare
             # claim in the justification alone is not enough.
             evidence = _check_evidence(evidence, f"criteria.{criterion_id}")
-            justification = _check_critical_na_justification(
-                criterion_id, justification
+            justification = _check_critical_na(
+                criterion_id, na_reason_code, justification, evidence
             )
         entries[criterion_id] = {
             "status": status, "evidence": evidence,
             "justification": justification,
+            "na_reason_code": na_reason_code,
         }
 
     # A criterion the agent did not judge is unknown, not average and not a
@@ -344,7 +613,8 @@ def _normalize_criteria(raw):
     for criterion_id in CRITERIA_BY_ID:
         entries.setdefault(
             criterion_id,
-            {"status": "unknown", "evidence": None, "justification": None},
+            {"status": "unknown", "evidence": None, "justification": None,
+             "na_reason_code": None},
         )
     return entries
 
@@ -476,6 +746,7 @@ def evaluate(data):
             "points_earned": earned,
             "evidence": entry["evidence"],
             "justification": entry.get("justification"),
+            "na_reason_code": entry.get("na_reason_code"),
         })
 
     if applicable_points == 0:
@@ -644,6 +915,11 @@ def evaluate(data):
             for d in details
             if d["status"] == "not_applicable" and d["justification"]
         },
+        "not_applicable_reason_codes": {
+            d["id"]: d["na_reason_code"]
+            for d in details
+            if d["status"] == "not_applicable" and d.get("na_reason_code")
+        },
         "unknowns": unknowns,
         "not_applicable": not_applicable,
         "brand_pronunciation": brand_pronunciation,
@@ -720,7 +996,11 @@ def render_text(result):
         for criterion_id, justification in (
             result["not_applicable_justifications"].items()
         ):
-            lines.append(f"  Justification {criterion_id}: {justification}")
+            code = result["not_applicable_reason_codes"].get(criterion_id)
+            suffix = f" (reason code: {code})" if code else ""
+            lines.append(
+                f"  Justification {criterion_id}{suffix}: {justification}"
+            )
 
     lines.append("Areas (earned of applicable points):")
     for area in result["areas"]:
@@ -838,9 +1118,12 @@ def render_criteria(as_json):
                     "label": criterion["label"],
                     "critical_blocker_type": CRITICAL_CRITERIA.get(criterion["id"]),
                     "essential_for_ready": criterion["id"] in ESSENTIAL_CRITERIA,
-                    "not_applicable_grounds": list(
-                        CRITICAL_NA_GROUNDS.get(criterion["id"], ())
-                    ),
+                    "not_applicable_reason_codes": [
+                        {"code": code, "label": reason["label"]}
+                        for code, reason in CRITICAL_NA_REASONS.get(
+                            criterion["id"], {}
+                        ).items()
+                    ],
                 }
                 for criterion in CRITERIA
             ],
@@ -862,7 +1145,7 @@ def render_criteria(as_json):
         if criterion["id"] in ESSENTIAL_CRITERIA:
             suffix += " [essential: partial or unknown prevents ready]"
         if critical:
-            suffix += " [not_applicable needs a justification naming an accepted ground]"
+            suffix += " [not_applicable needs a na_reason_code, page evidence, and a justification affirming that reason without negation]"
         lines.append(
             f"  {criterion['id']} ({criterion['points']} points): "
             f"{criterion['label']}{suffix}"
@@ -877,7 +1160,20 @@ def render_criteria(as_json):
     return "\n".join(lines)
 
 
+def _unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise InputError(f"Duplicate JSON field: {key!r}")
+        fields[key] = value
+    return fields
+
+
 def main(argv=None):
+    # Keep redirected Arabic and Chinese text independent of the OS code page.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(
         description=(
             "Preliminary readiness estimate for one Arabic listing in one "
@@ -916,7 +1212,7 @@ def main(argv=None):
 
     try:
         if args.input and args.input != "-":
-            with open(args.input, "r", encoding="utf-8") as handle:
+            with open(args.input, "r", encoding="utf-8-sig") as handle:
                 raw = handle.read()
         else:
             if sys.stdin.isatty():
@@ -927,14 +1223,17 @@ def main(argv=None):
                     file=sys.stderr,
                 )
                 return 2
-            raw = sys.stdin.read()
-    except OSError as error:
+            if hasattr(sys.stdin, "buffer"):
+                raw = sys.stdin.buffer.read().decode("utf-8-sig")
+            else:
+                raw = sys.stdin.read()
+    except (OSError, UnicodeError) as error:
         print(f"Error: cannot read input: {error}", file=sys.stderr)
         return 2
 
     try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as error:
+        data = json.loads(raw, object_pairs_hook=_unique_fields)
+    except (ValueError, InputError, RecursionError) as error:
         print(f"Error: input is not valid JSON: {error}", file=sys.stderr)
         return 2
 
