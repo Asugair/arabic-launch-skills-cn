@@ -46,7 +46,7 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 ## 版本状态
 
-0.3.1 已于 2026-12-20 发布。0.3.1 堵住两个口子：关键项不能用 not_applicable 绕过，除非有与产品性质相符的书面理由；支付或配送信息不完整时，无论分数多高都不判为就绪。下一步验证是由维护者在 Codex 中实测运行。
+0.3.2 已于 2026-12-20 发布到 GitHub。0.3.2 堵住否定绕过：关键项的 not_applicable 需要明确的原因代码、页面证据和书面理由三者一致，证据和理由中出现否定或矛盾会被拒绝，例如「这不是数字产品」不能靠包含「数字产品」过关。支付或配送信息不完整时，无论分数多高都不判为就绪。Codex 中的自动触发尚未实测，因为其独立运行界面当前不可用，我们不声称已验证。
 
 ## 付费与人工服务
 
@@ -105,7 +105,7 @@ Compatibility, stated plainly: this skill follows the Agent Skills open format, 
 
 ### Status
 
-Version 0.3.1, published 2026-12-20. Version 0.3.1 closes two gaps: critical criteria cannot be bypassed with not_applicable without a written justification tied to the nature of the product, and incomplete payment or delivery information prevents a ready classification however high the score is. Runtime testing inside Codex by the maintainer is the next verification step.
+Version 0.3.2 was published on GitHub on 2026-12-20. Version 0.3.2 closes a negation bypass found in field testing: critical not_applicable now requires an explicit reason code, page evidence, and a justification that all agree, and negation or contradiction in the evidence or justification is rejected, so "this is not a digital product" cannot pass by containing the accepted words. Incomplete payment or delivery information still prevents a ready classification however high the score is. Automatic triggering inside Codex has not been tested because its standalone runtime interface is currently unavailable, and no verified compatibility is claimed.
 
 ### Paid and human services
 

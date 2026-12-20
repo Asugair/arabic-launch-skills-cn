@@ -4,6 +4,13 @@ Goal: keep developing until the free checker is comprehensive for a Chinese sell
 
 Rule: one free feature, Arabic Listing Checker. Depth grows inside it. Paid keyword data, rewrites, competitor and consumer research, human testing, and entry planning stay contact-only. The free skill is never a bulk translation tool.
 
+## 0.3.2, published 2026-12-20
+
+- [x] Negation bypass closed: critical `not_applicable` requires an explicit `na_reason_code`, page evidence, and a justification that all agree, with negation and contradiction scanning in Arabic, Chinese, and English
+- [x] Tests for negated grounds in all three languages, contradiction, reason code mismatch, and legitimate digital and free product acceptance, 87 tests total
+- [x] Merge 0.3.2 after maintainer approval
+- [ ] Codex runtime testing when its standalone interface is available
+
 ## 0.3.1, published 2026-12-20
 
 - [x] Critical criteria cannot be bypassed with `not_applicable` without page evidence and a written justification naming an accepted ground tied to the product or channel nature

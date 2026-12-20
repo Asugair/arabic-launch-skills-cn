@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2, 2026-12-20
+
+- Negation bypass closed, found in maintainer field testing of 0.3.1: a justification such as "هذا ليس منتجا رقميا" (this is not a digital product) previously passed because it contained the accepted words for a digital product. Critical `not_applicable` now requires an explicit `na_reason_code` from the closed list for that criterion, page evidence affirming that reason, and a justification affirming the same reason. Free text alone never opens the gate
+- Evidence and justification are scanned for negation and contradiction around the affirming phrases in Arabic, Chinese, and English, with punctuation, spacing, diacritics, and letter variants normalized. Negated grounds, reason code and text mismatches, and contradictory statements such as a physical product under a digital delivery code are rejected. The check is structured consistency, not semantic understanding, and its limits are documented in `references/checklist.md`
+- Input hardening ported from a maintainer supplied fixed build: duplicate JSON fields are rejected instead of silently overwriting earlier values, invalid UTF-8 and non-string criterion ids fail with a clean error instead of a traceback, UTF-8 BOM input is accepted from file and stdin, and redirected Arabic and Chinese output stays UTF-8 regardless of the OS code page
+- Tests grow from 75 to 87, adding the exact Arabic negation case, negated grounds in all three languages for every critical criterion, punctuation and diacritic variants, contradiction in evidence and justification, reason code requirement and mismatch, and legitimate Arabic digital product and free app acceptance, plus input tests for duplicate fields, invalid bytes, invalid criterion id types, and bilingual UTF-8 with and without BOM. Automatic triggering inside Codex remains untested because its standalone runtime interface is currently unavailable
+
 ## 0.3.1, 2026-12-20
 
 - Critical criteria (`local_payment`, `delivery_terms`, `specs_comparable`, `policy_consistency`) can no longer be bypassed with `not_applicable` on generic wording. The script requires page evidence showing the product or channel nature plus a written justification naming an accepted ground for that criterion, such as electronic delivery for a digital product or a free app with no purchase. Justifications are printed in the report
