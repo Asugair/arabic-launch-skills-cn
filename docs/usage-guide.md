@@ -8,7 +8,7 @@
 npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 ```
 
-也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录。上面的命令装到的是 GitHub 上已发布的 0.3.2（2026-12-20 发布）。兼容性实测情况见 README，我们不声称未实测的兼容性。
+也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录。上面的命令装到的是 GitHub 上已发布的 0.3.3（2026-12-20 发布）。兼容性实测情况见 README，我们不声称未实测的兼容性。
 
 ## 检查前准备什么
 
