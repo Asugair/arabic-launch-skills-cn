@@ -21,7 +21,7 @@ Every criterion gets exactly one status. Judge from the page itself, not from wh
 | `partial` | Present but partial, unclear, or inconsistent | Half points | Required |
 | `not_met` | Checked the page and the item is missing, wrong, or only claimed without page evidence | 0 | Required |
 | `unknown` | Could not check: not provided, page or link unreachable, or fact not decidable from what was given | 0 | Optional note |
-| `not_applicable` | The criterion truly cannot apply to this page or category | Excluded from the denominator | Optional reason; for critical criteria, page evidence plus a written justification naming an accepted ground are required |
+| `not_applicable` | The criterion truly cannot apply to this page or category | Excluded from the denominator | Optional reason; for critical criteria, an explicit `na_reason_code`, page evidence, and a justification affirming that same reason are required |
 
 Rules that keep the statuses honest:
 
@@ -64,12 +64,17 @@ Essential payment and delivery gate: `local_payment` and `delivery_terms` carry 
 
 ## Critical criteria and not_applicable
 
-A critical criterion cannot be bypassed by relabeling missing information as `not_applicable`. The script accepts `not_applicable` on a critical criterion only when both are present:
+A critical criterion cannot be bypassed by relabeling missing information as `not_applicable`. The script accepts `not_applicable` on a critical criterion only when all three agree:
 
-1. Page evidence showing the nature of the product or channel, quoted or closely paraphrased like any other evidence.
-2. A written `justification` field, specific to this product or channel, naming an accepted ground for that criterion from the table below. The justification is printed in the report so the seller can see why the criterion was excluded.
+1. An explicit `na_reason_code` from the closed list for that criterion: `free_no_payment` or `lead_generation_no_payment` for `local_payment`; `digital_electronic_delivery` or `online_service_no_shipment` for `delivery_terms`; `no_technical_specifications`, `unique_handmade_no_specs`, or `creative_service_no_specs` for `specs_comparable`; `platform_policy_exclusive` or `no_seller_policy_text` for `policy_consistency`. A code from another criterion, or free text with no code, never opens the gate.
+2. Page evidence affirming that selected reason, quoted or closely paraphrased like any other evidence.
+3. A written `justification` field affirming the same selected reason, specific to this product or channel. The reason code and justification are printed in the report so the seller can see why the criterion was excluded.
+
+Evidence and justification are scanned for negation and contradiction around the affirming phrases in Arabic, Chinese, and English, with punctuation, spacing, diacritics, and letter variants normalized first. A negated ground is rejected even though it contains the accepted words: "this is not a digital product", "هذا ليس منتجا رقميا", and "这不是数字产品" cannot exclude `delivery_terms`. Text affirming a different reason than the selected code, or stating a contradiction such as a physical product under a digital delivery code, is also rejected.
 
 Generic wording is rejected: "not relevant", "not needed", "does not apply", "the seller did not provide it", and their Chinese and Arabic equivalents never justify skipping a critical criterion. Missing information is `unknown` or `not_met`.
+
+Limits, stated plainly: this is a structured consistency check, not full semantic understanding. It cannot prove the quoted evidence is true, catch every paraphrase or double negation in every dialect, or judge a genuinely borderline product nature. The agent remains responsible for the truth of the evidence it quotes. When the nature is doubtful, when negation wording is unusual, or when evidence and justification pull in different directions, do not force `not_applicable`: judge the criterion, mark it `unknown`, or send the case to human review.
 
 | Critical criterion | Accepted grounds, with examples | Never accepted |
 | --- | --- | --- |
