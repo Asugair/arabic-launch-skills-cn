@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0, 2026-12-20
+
+- Scoring model reworked around evidence: every checklist criterion gets its own status, verified, partial, not_met, unknown, or not_applicable, with page evidence recorded for each status
+- Readiness estimate and evidence completeness are now reported as two separate numbers. When evidence is too thin for a responsible number, the score is withheld and the missing evidence is named. A shown score stays a preliminary estimate for prioritizing fixes, never a sales forecast
+- Readiness blockers added: payment, delivery, information safety, and regulatory requirements. A blocker, or unknown evidence on a blocker, prevents a ready verdict no matter what the estimate says
+- New reference `references/arabic-language.md`: literal translation from Chinese and English with labeled before and after examples, grammar and spelling, non-local terms, brand spelling and pronunciation method including respect for an approved official Arabic name, numbers, sizes, units, and specifications across languages, claims added without a source, search phrases as hypotheses, and register by channel for product page, ads, and support. The standard is fit for the buyer in the target market, not Arabic correctness alone. Morocco appears only as a dialect example, not a covered market
+- New reference `references/visual-check.md`: untranslated Chinese in images, Arabic inside images, right-to-left layout, size charts, consistency between images and description, and cultural fit by category and market. When the agent cannot view images, the report says so plainly and image criteria are recorded as unknown
+- Report template is now trilingual in one file: Simplified Chinese by default, with labeled Arabic and English sections. It carries blockers first, the estimate or withheld score, evidence completeness, top 3 risks with evidence, Arabic phrases with explanations marked as hypotheses, prioritized fixes, human local verification items, and an explicit image inspection statement
+- Market and platform notes split into `references/markets/` and `references/platforms/`. `references/markets.md` is now a short index pointing to them
+- README rewritten in Chinese and English with seller keywords, a direct install line, the free and paid boundary, and an honest compatibility statement: the skill follows the Agent Skills open format, and 0.3.0 was install-tested locally with the skills CLI on 2026-12-20, while triggering and running inside Claude Code, Codex, or Cursor remains untested. No verified runtime compatibility is claimed
+- New `docs/usage-guide.md` with practical examples, and `docs/agensi-package.md` preparing an Agensi distribution package on paper. Nothing has been submitted to Agensi, and no acceptance is claimed
+- Sample check rewritten in 0.3.0 form with per-criterion statuses and evidence. Its score numbers are intentionally left blank until the updated scoring engine is merged and run, so no script output is invented
+- Free and paid boundary restated everywhere: free is one page checked in one market with a preliminary estimate, problem identification, first fixes, search phrase hypotheses, and cultural flags. Paid is rewriting, keyword bases, competitor and consumer research, human testing, and entry planning. The free skill is not a bulk translation tool
+
+## 0.2.4, 2026-12-20
+
+- Clarity fix after external review: README now states in Chinese and English that the free checker is a skill installed in the seller's own AI agent, not a done-for-you audit or a finished report from the maintainer, and that sellers without a compatible agent should use the human fix or contact us
+- Search phrases are now labeled everywhere as linguistic hypotheses with no search volume, demand, or ranking data behind them, with validation paths named: platform backend data, a small ad test, or paid data service
+- Brand name check now has a method: ask the seller for the intended pronunciation first (phonetic spelling, voice recording, or clarified Latin spelling), compare the Arabic spelling against it, check unwanted meanings and consistency, and mark pronunciation unverified instead of inventing one when it is not provided
+- Scoring: checklist now gives full, half, and zero criteria for every item, the total is named a preliminary readiness estimate based on provided evidence, the top verdict band no longer promises readiness for paid spend, and the sample check shows its four area scores summing to 52
+- Sources: market notes now link the noon language requirements and listing FAQ, Amazon's listing translation guidance, and the GLMM retabulation of GAStat Saudi census 2022 for the Chinese resident count, each checked 2026-12-20. Unverified details about Chinese residents' employment and cities were removed
+- README install line updated: the repository is already public on GitHub, install directly
+
 ## 0.2.3, 2026-12-20
 
 - Competitor check: Chinese seller ERPs (Dianxiaomi, Miaoshou, NoonMate, BetterNoon) already generate English and Arabic listing copy in bulk, some free in beta, and agencies sell full account management from about USD 200 to 1,000 a month. Arabic Launch does not compete on translation volume. README now states this positioning in Chinese

@@ -1,8 +1,8 @@
 # Arabic Launch Skills for Chinese Brands
 
-面向中国品牌与卖家的阿拉伯市场 Agent Skills。
+面向中国品牌与中东跨境卖家的阿拉伯市场 Agent Skills。沙特跨境电商、阿联酋市场、埃及市场、noon 阿拉伯语上架、Amazon.sa 阿拉伯语产品页、独立站阿拉伯语本地化，上架前先检查，再花钱。
 
-阿拉伯市场不是一个市场。沙特、阿联酋、埃及、科威特、卡塔尔与摩洛哥在方言、支付、配送、价格敏感度与信任信号上都不同。你的 Agent 能翻译阿拉伯语，却不一定知道每个市场的买家真正搜索什么、信任什么、在结账前担心什么。
+阿拉伯市场不是一个市场。沙特、阿联酋、埃及在方言、支付、配送、价格敏感度与信任信号上都不同。你的 Agent 能翻译阿拉伯语，却不一定知道每个市场的买家真正搜索什么、信任什么、在结账前担心什么。
 
 这个仓库把阿拉伯本地判断整理成可安装、可复用的 Skills，让你的 Agent 在进入阿拉伯市场前先做对检查。
 
@@ -12,53 +12,113 @@
 
 选择一个目标市场，检查一个产品页、店铺页或应用页，输出：
 
-- 当地买家可能使用的阿拉伯语搜索词
-- 品牌名阿拉伯语写法与发音风险
-- 当地支付、配送、退货与信任信号缺口
-- 方言、文化与季节风险
-- 0 到 100 的上线就绪度评分
+- 当地买家可能使用的阿拉伯语搜索词，附中文说明。这些是语言假设，不含搜索量或需求数据
+- 品牌名阿拉伯语写法与发音风险。已有官方阿拉伯语名的，按官方名检查一致性
+- 当地支付、配送、退货与信任信号缺口，每项问题带页面证据
+- 方言、文化与季节风险提示
+- 上线就绪度初步估计，或在证据不足时明确不给分数并说明缺什么。证据完整度单独报告，和分数是两回事
+- 支付、配送、信息安全、法规要求方面的上线阻断项，阻断项优先于分数
 - 先修什么，后修什么
 
-首批市场：沙特、阿联酋、埃及。随后扩展科威特、卡塔尔与摩洛哥。
+覆盖市场：沙特、阿联酋、埃及。其他阿拉伯市场需要人工复核。摩洛哥在本仓库中只作为方言差异的例子出现，不是已覆盖市场。
+
+使用方式说明：这是一个装进你自己 AI Agent 的 Skill，不是我们代跑的检查服务，也不会由我们发一份现成报告给你。把它装到兼容 Agent Skills 格式的 Agent 后，你把产品页链接或文案、价格、支付、配送与退货信息给你的 Agent，它按本仓库的清单输出检查结果。没有兼容 Agent，或想要现成结果和人工判断，请走下面的人工修复服务或联系我们。
+
+搜索词说明：输出的阿拉伯语搜索词是基于当地买家用语的假设，本仓库不提供搜索量、需求量或排名数据。要验证这些词，请用平台后台数据、小额广告测试，或联系我们的数据服务。分数是基于你提供的证据的初步估计，用于排修复优先级，不是销量预测。
+
+定位说明：店小秘、妙手、NoonMate 等 ERP 已经能批量生成英阿文案，我们不和批量翻译比数量，本工具也不是免费的批量翻译工具。它检查一个主推产品页的阿拉伯语是否真的适合当地买家：搜索词、品牌名音译、支付配送退货信任信号、英阿两个版本是否一致、图片里有没有没翻译的中文。批量上架解决有没有阿拉伯语，这里解决阿拉伯语对不对。
 
 入口：`skills/arabic-listing-checker/SKILL.md`
-
-定位说明：店小秘、妙手、NoonMate 等 ERP 已经能批量生成英阿文案，我们不和批量翻译比数量。本工具检查一个主推产品页的阿拉伯语是否真的适合当地买家：搜索词、品牌名音译、支付配送退货信任信号，以及英阿两个版本是否一致。批量上架解决有没有阿拉伯语，这里解决阿拉伯语对不对。
+使用指南：`docs/usage-guide.md`
+市场笔记索引：`skills/arabic-listing-checker/references/markets.md`，指向 `references/markets/` 下各市场文件与 `references/platforms/` 下各平台文件。
 
 ## 安装
 
-本仓库发布到 GitHub 后，可用 skills CLI 一键安装到 Claude Code、Codex、Cursor 等 Agent：
+仓库已在 GitHub 公开：https://github.com/Asugair/arabic-launch-skills-cn 。用 skills CLI 一键安装到你的 Agent：
 
 ```bash
 npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 ```
 
-也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录，例如 Claude Code 的 `~/.claude/skills/`。
+也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录。
+
+兼容性说明，实话实说：本 Skill 按 Agent Skills 开放格式编写，`SKILL.md` 带标准 YAML frontmatter，名称与文件夹一致，细节材料放在 `references/`、`templates/`、`examples/`、`scripts/` 中按需加载。0.3.0 开发版已于 2026-12-20 用 skills CLI 从本地目录实测安装成功（安装到 .agents/skills 并为 Claude Code 建了符号链接），但尚未在 Claude Code、Codex、Cursor 中逐一实测触发与运行，我们不声称已验证的运行兼容性。实测完成后会在这里更新实际测过的环境与结果。
+
+## 版本状态
+
+0.3.0 正在开发中，尚未发布。上面的安装命令装到的是 GitHub 上已发布的版本，不是 0.3.0。0.3.0 的变化见 `CHANGELOG.md` 中标注为未发布的部分，发布后本节会更新。
 
 ## 付费与人工服务
 
 以下能力不包含在免费版中，需要联系我们开通或定制：
 
 - 单个产品页人工修复（10 美元起）：阿拉伯语标题、五点卖点与阿拉伯语和英语关键词对照表，可直接粘贴上架
-- 完整阿拉伯语关键词库与竞品价格追踪
-- 按国家与方言重写广告和产品页
-- 真实阿拉伯用户测试与访谈
+- 整页与整站阿拉伯语重写，按国家与方言
+- 完整阿拉伯语关键词库与竞品研究
+- 消费者研究、真实阿拉伯用户测试与访谈
 - 达人、渠道与合作伙伴对接
-- 完整阿拉伯市场上线计划与人工复核
+- 完整阿拉伯市场进入计划与人工复核
 
 联系方式：请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
 
+---
+
 ## English
 
-Arabic Launch is a set of agent skills that add Arab market judgment to Chinese brands and sellers. The Arab market is not one market: Saudi Arabia, the UAE, Egypt, Kuwait, Qatar, and Morocco differ in dialect, payment, delivery, price sensitivity, and trust signals.
+Arabic Launch is a set of agent skills that add Arab market judgment to Chinese brands and cross-border sellers: Saudi e-commerce, the UAE and Egypt markets, Arabic listings on noon and Amazon.sa, and Arabic localization for independent stores. Check before you spend.
 
-The free Arabic Listing Checker audits one product, store, or app page for one chosen market. First markets are Saudi Arabia, the UAE, and Egypt.
+The Arab market is not one market. Saudi Arabia, the UAE, and Egypt differ in dialect, payment, delivery, price sensitivity, and trust signals. Your agent can translate Arabic. It may not know what buyers in each market actually search, trust, or worry about before checkout.
 
-A human fix of one listing (Arabic title, five selling points, and an Arabic and English keyword map, ready to paste) is the entry paid service at USD 10. Paid data packs, country-specific Arabic copywriting, real Arab user testing, creator and partner outreach, and full launch planning are available by contacting us through a GitHub Issue titled `[Arabic Launch]`.
+### Free: Arabic Listing Checker
 
-## Status
+Pick one target market and check one product, store, or app page. The check outputs:
 
-Version 0.2.3, early and actively improved. Feedback from Chinese sellers entering Arab markets is welcome.
+- Arabic search phrases local buyers might use, each with an explanation. These are linguistic hypotheses, with no search volume or demand data behind them
+- Brand name Arabic spelling and pronunciation risk, respecting an approved official Arabic name when one exists
+- Payment, delivery, returns, and trust signal gaps, each with page evidence
+- Dialect, cultural, and seasonal risk flags
+- A preliminary readiness estimate, or an explicit withheld score when evidence is too thin, with evidence completeness reported separately
+- Readiness blockers for payment, delivery, information safety, and regulatory requirements, named before the score
+- What to fix first, and what next
+
+Covered markets: Saudi Arabia, the UAE, and Egypt. Other Arab markets need human review. Morocco appears in this repository only as a dialect example, not as a covered market.
+
+This is a skill you install in your own AI agent. It is not a done-for-you audit service and we do not send you a finished report. Give your agent the page link or text plus price, payment, delivery, and returns details, and it produces the check. If you have no compatible agent or want a finished result, use the human fix below or contact us.
+
+Search phrases are hypotheses based on local buyer language. This repository provides no search volume, demand, or ranking data. Validate phrases with platform backend data, a small ad test, or our paid data service. The score is a preliminary estimate from the evidence you provide, for prioritizing fixes. It is not a sales forecast.
+
+Bulk ERP tools already generate Arabic listings at scale. This is not a free bulk translation tool and does not compete on translation volume. It checks whether one hero page fits local buyers: search words, brand transliteration, payment and delivery trust signals, consistency between language versions, and untranslated Chinese left in images.
+
+Entry point: `skills/arabic-listing-checker/SKILL.md`. Usage guide: `docs/usage-guide.md`. Market and platform notes index: `skills/arabic-listing-checker/references/markets.md`.
+
+### Install
+
+The repository is public on GitHub: https://github.com/Asugair/arabic-launch-skills-cn
+
+```bash
+npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
+```
+
+Or copy the whole `skills/arabic-listing-checker/` folder into your agent's skills directory.
+
+Compatibility, stated plainly: this skill follows the Agent Skills open format, with standard YAML frontmatter in `SKILL.md`, a name matching its folder, and supporting material in `references/`, `templates/`, `examples/`, and `scripts/` loaded as needed. Version 0.3.0 was install-tested locally with the skills CLI on 2026-12-20, installing into .agents/skills with a Claude Code symlink, but triggering and running it inside Claude Code, Codex, or Cursor has not yet been tested, and we do not claim verified runtime compatibility. This section will name the environments actually tested once that testing is done.
+
+### Status
+
+Version 0.3.0, published 2026-12-20. Runtime testing inside Codex by the maintainer is the next verification step.
+
+### Paid and human services
+
+Not included in the free skill, available by contacting us:
+
+- Human fix of one listing, from USD 10: Arabic title, five selling points, and an Arabic and English keyword map, ready to paste
+- Full Arabic rewrites by country and dialect
+- Full Arabic keyword base and competitor research
+- Consumer research and real Arab user testing and interviews
+- Creator, channel, and partner outreach
+- Full Arab market entry planning and human review
+
+Contact: open a GitHub Issue titled `[Arabic Launch]`.
 
 ## License
 
