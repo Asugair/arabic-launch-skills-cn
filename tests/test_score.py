@@ -26,10 +26,13 @@ Coverage map:
     and URL-only evidence rejection in InvalidInputTests.
   - Malicious instructions inside product page text treated as data:
     SA10, EG29, and InjectionTests.
-  - Critical criteria cannot be bypassed with not_applicable without a
-    specific justification naming an accepted ground, and partial or
-    unknown payment or delivery prevents ready at any score:
-    CriticalNaAndEssentialTests (v0.3.1).
+  - Critical criteria cannot be bypassed with not_applicable without an
+    explicit reason code, page evidence, and a justification affirming
+    that reason, and partial or unknown payment or delivery prevents
+    ready at any score: CriticalNaAndEssentialTests (v0.3.1).
+  - Negated or contradictory justifications cannot open the critical
+    not_applicable gate in Arabic, Chinese, or English:
+    CriticalNaNegationTests (v0.3.2).
 """
 
 import copy
@@ -92,6 +95,8 @@ def build_input(case):
         entry = {"status": status, "evidence": evidence}
         if isinstance(override, dict) and override.get("justification"):
             entry["justification"] = override["justification"]
+        if isinstance(override, dict) and override.get("na_reason_code"):
+            entry["na_reason_code"] = override["na_reason_code"]
         criteria[criterion_id] = entry
 
     data = {
@@ -785,6 +790,9 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
             data["criteria"][criterion_id] = {
                 "status": "not_applicable",
                 "evidence": "Seller says this does not apply to the listing.",
+                "na_reason_code": next(
+                    iter(score.CRITICAL_NA_REASONS[criterion_id])
+                ),
             }
             with self.assertRaises(score.InputError, msg=criterion_id) as caught:
                 score.evaluate(data)
@@ -806,17 +814,26 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
             data["criteria"][criterion_id] = {
                 "status": "not_applicable",
                 "evidence": "Page shows a physical product sold to buyers.",
+                "na_reason_code": next(
+                    iter(score.CRITICAL_NA_REASONS[criterion_id])
+                ),
                 "justification": justification,
             }
             with self.assertRaises(score.InputError, msg=criterion_id) as caught:
                 score.evaluate(data)
-            self.assertIn("accepted ground", str(caught.exception))
+            self.assertTrue(
+                "does not affirm" in str(caught.exception)
+                or "contradicts" in str(caught.exception)
+                or "negates" in str(caught.exception),
+                str(caught.exception),
+            )
 
     def test_critical_na_short_justification_rejected(self):
         data = self.baseline()
         data["criteria"]["delivery_terms"] = {
             "status": "not_applicable",
             "evidence": "Page sells a downloadable software license key.",
+            "na_reason_code": "digital_electronic_delivery",
             "justification": "Digital product.",
         }
         with self.assertRaises(score.InputError):
@@ -826,6 +843,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
         data = self.baseline()
         data["criteria"]["delivery_terms"] = {
             "status": "not_applicable",
+            "na_reason_code": "digital_electronic_delivery",
             "justification": "This is a digital product delivered "
                              "electronically by download, with no shipment.",
         }
@@ -839,6 +857,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
             "status": "not_applicable",
             "evidence": "Page sells a software license delivered by "
                         "download link after checkout, nothing is shipped.",
+            "na_reason_code": "digital_electronic_delivery",
             "justification": "This is a digital product delivered "
                              "electronically, so there is no physical "
                              "shipment to the chosen market.",
@@ -860,6 +879,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
             "status": "not_applicable",
             "evidence": "Store page lists the app as free with no "
                         "in-app purchases shown anywhere on the page.",
+            "na_reason_code": "free_no_payment",
             "justification": "This is a free app with no purchase and "
                              "no checkout, so no payment is taken from "
                              "buyers in any market.",
@@ -872,7 +892,8 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
         data = self.baseline()
         data["criteria"]["delivery_terms"] = {
             "status": "not_applicable",
-            "evidence": "页面销售的是软件授权，付款后通过下载链接交付，没有实物发货。",
+            "evidence": "页面销售的是数字产品，付款后通过下载链接交付，没有实物发货。",
+            "na_reason_code": "digital_electronic_delivery",
             "justification": "这是数字产品，通过电子交付完成，没有实物配送到目标市场，因此配送条款不适用。",
         }
         self.assertEqual(score.evaluate(data)["classification"], "ready")
@@ -970,6 +991,175 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
         self.assertEqual(result["classification"], "not_ready")
         self.assertEqual(result["verdict_code"],
                          "essential_payment_delivery_incomplete")
+
+
+class CriticalNaNegationTests(unittest.TestCase):
+    """v0.3.2: negation and contradiction cannot open the NA gate."""
+
+    def baseline(self):
+        return build_input({"market": "SA", "category": "electronics"})
+
+    def assert_rejected(self, criterion_id, entry, message_part=None):
+        data = self.baseline()
+        data["criteria"][criterion_id] = entry
+        with self.assertRaises(score.InputError) as caught:
+            score.evaluate(data)
+        if message_part:
+            self.assertIn(message_part, str(caught.exception))
+        return caught.exception
+
+    def test_abdulelah_negation_case_rejected_exactly(self):
+        # The exact sentence from the v0.3.1 field test. It contains the
+        # words for digital product, negated, and must never classify
+        # the product ready by excluding delivery.
+        self.assert_rejected("delivery_terms", {
+            "status": "not_applicable",
+            "evidence": "Page shows a physical product sold to buyers.",
+            "na_reason_code": "digital_electronic_delivery",
+            "justification": "هذا ليس منتجا رقميا",
+        })
+
+    def test_negated_digital_product_rejected_all_languages(self):
+        cases = [
+            "هذا ليس منتجا رقميا، بل منتج يصل إلى المشتري بعد الشراء من الصفحة.",
+            "هذا مو منتج رقمي، والتوصيل جزء من عملية الشراء لهذا المنتج المعروض.",
+            "هذا غير منتج رقمي، ولا يصح استبعاد شروط التوصيل من هذا الفحص.",
+            "这不是数字产品，而是需要送到买家手中的商品，配送条款必须检查。",
+            "这并非数字产品，买家下单后需要收到实物，配送信息不能省略。",
+            "This is not a digital product, and buyers receive it after "
+            "ordering from this listing page.",
+            "This is never a digital product, whatever the seller claims "
+            "about how buyers receive it.",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                self.assert_rejected("delivery_terms", {
+                    "status": "not_applicable",
+                    "evidence": "Page sells a digital product by download.",
+                    "na_reason_code": "digital_electronic_delivery",
+                    "justification": justification,
+                }, "negates")
+
+    def test_negation_survives_punctuation_spacing_and_diacritics(self):
+        cases = [
+            "هذا ليس، منتجًا رقميًا! بل سلعة تصل للمشتري بعد إتمام الطلب.",
+            "This is NOT... a digital-product, and delivery terms apply "
+            "to every order from this page.",
+            "这不是 数字产品，买家购买后需要收到商品，配送条款适用。",
+            "هذا ليس منتج رقمي ولا خدمة عبر الإنترنت، فالتوصيل ينطبق هنا.",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                self.assert_rejected("delivery_terms", {
+                    "status": "not_applicable",
+                    "evidence": "Page sells a digital product by download.",
+                    "na_reason_code": "digital_electronic_delivery",
+                    "justification": justification,
+                })
+
+    def test_negated_grounds_rejected_for_every_critical_criterion(self):
+        cases = {
+            "local_payment": (
+                "free_no_payment",
+                "Store page lists the app price and checkout button.",
+                "This is not a free app, and buyers pay at checkout for "
+                "every order placed through this page.",
+            ),
+            "delivery_terms": (
+                "digital_electronic_delivery",
+                "Page sells a digital product by download.",
+                "هذا ليس منتجا رقميا، بل منتج يصل إلى المشتري بعد الشراء.",
+            ),
+            "specs_comparable": (
+                "no_technical_specifications",
+                "Page lists no technical specifications for this item.",
+                "It is not true that there are no technical "
+                "specifications, because the page lists them in a table.",
+            ),
+            "policy_consistency": (
+                "platform_policy_exclusive",
+                "Platform policies govern exclusively on this channel.",
+                "Platform policies do not govern exclusively here, since "
+                "seller policy text also applies to orders.",
+            ),
+        }
+        for criterion_id, (code, evidence, justification) in cases.items():
+            with self.subTest(criterion=criterion_id):
+                self.assert_rejected(criterion_id, {
+                    "status": "not_applicable",
+                    "evidence": evidence,
+                    "na_reason_code": code,
+                    "justification": justification,
+                })
+
+    def test_contradictory_evidence_or_justification_rejected(self):
+        self.assert_rejected("delivery_terms", {
+            "status": "not_applicable",
+            "evidence": "Page shows a physical product with courier delivery.",
+            "na_reason_code": "digital_electronic_delivery",
+            "justification": "This is a digital product delivered "
+                             "electronically, so delivery terms cannot apply.",
+        }, "contradicts")
+        self.assert_rejected("delivery_terms", {
+            "status": "not_applicable",
+            "evidence": "Page sells a digital product by download.",
+            "na_reason_code": "digital_electronic_delivery",
+            "justification": "This digital product is a physical product "
+                             "that requires physical shipment to buyers.",
+        }, "contradicts")
+
+    def test_reason_code_required_and_must_match_criterion(self):
+        entry = {
+            "status": "not_applicable",
+            "evidence": "Page sells a digital product by download.",
+            "justification": "This is a digital product delivered "
+                             "electronically, with no physical shipment.",
+        }
+        self.assert_rejected(
+            "delivery_terms", entry, "na_reason_code"
+        )
+        self.assert_rejected("delivery_terms", {
+            **entry, "na_reason_code": "free_no_payment",
+        }, "not an accepted reason")
+        self.assert_rejected("delivery_terms", {
+            **entry, "na_reason_code": "digital",
+        }, "not an accepted reason")
+
+    def test_reason_code_text_mismatch_rejected(self):
+        # A free-payment code cannot be affirmed by digital-delivery text.
+        self.assert_rejected("local_payment", {
+            "status": "not_applicable",
+            "evidence": "Page sells a digital product by download.",
+            "na_reason_code": "free_no_payment",
+            "justification": "This is a digital product delivered "
+                             "electronically, with no physical shipment.",
+        }, "does not affirm")
+
+    def test_legitimate_arabic_digital_and_free_app_still_accepted(self):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "evidence": "الصفحة تبيع منتجا رقميا يسلم إلكترونيا بعد الدفع، ولا يوجد شحن مادي.",
+            "na_reason_code": "digital_electronic_delivery",
+            "justification": "هذا منتج رقمي يسلم إلكترونيا للمشتري، لذلك لا توجد شروط توصيل مادي تنطبق عليه.",
+        }
+        result = score.evaluate(data)
+        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(
+            result["not_applicable_reason_codes"]["delivery_terms"],
+            "digital_electronic_delivery",
+        )
+        self.assertIn("reason code: digital_electronic_delivery",
+                      score.render_text(result))
+
+        data = self.baseline()
+        data["criteria"]["local_payment"] = {
+            "status": "not_applicable",
+            "evidence": "صفحة المتجر تصف التطبيق بأنه تطبيق مجاني، ولا توجد عمليات شراء داخل التطبيق.",
+            "na_reason_code": "free_no_payment",
+            "justification": "هذا تطبيق مجاني بدون شراء ولا يتم تحصيل أي دفع من المشترين في أي سوق.",
+        }
+        self.assertEqual(score.evaluate(data)["classification"], "ready")
 
 
 class InjectionTests(unittest.TestCase):
