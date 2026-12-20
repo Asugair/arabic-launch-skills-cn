@@ -33,6 +33,9 @@ Coverage map:
   - Negated or contradictory justifications cannot open the critical
     not_applicable gate in Arabic, Chinese, or English:
     CriticalNaNegationTests (v0.3.2).
+  - Split negation, semantic negation, and ambiguous or conflicting
+    grounds cannot open the gate either, and a critical criterion is
+    never excluded on doubt: CriticalNaHardeningTests (v0.3.3).
 """
 
 import copy
@@ -1160,6 +1163,118 @@ class CriticalNaNegationTests(unittest.TestCase):
             "justification": "هذا تطبيق مجاني بدون شراء ولا يتم تحصيل أي دفع من المشترين في أي سوق.",
         }
         self.assertEqual(score.evaluate(data)["classification"], "ready")
+
+
+
+class CriticalNaHardeningTests(unittest.TestCase):
+    """v0.3.3: split and semantic negation, ambiguity, conflict.
+
+    Regression cases from independent field testing of v0.3.2: each
+    justification below previously excluded delivery_terms and
+    classified an otherwise verified page 100/100 ready.
+    """
+
+    def baseline(self):
+        return build_input({"market": "SA", "category": "electronics"})
+
+    def assert_delivery_rejected(self, justification, evidence=None):
+        data = self.baseline()
+        data["criteria"]["delivery_terms"] = {
+            "status": "not_applicable",
+            "evidence": evidence or "Page sells a digital product by download.",
+            "na_reason_code": "digital_electronic_delivery",
+            "justification": justification,
+        }
+        with self.assertRaises(score.InputError) as caught:
+            score.evaluate(data)
+        self.assertTrue(
+            "negates" in str(caught.exception)
+            or "casts doubt" in str(caught.exception)
+            or "contradicts" in str(caught.exception),
+            str(caught.exception),
+        )
+
+    def test_split_negation_rejected(self):
+        cases = [
+            # Arabic negation written as separate letters.
+            "هذا ل ي س منتج رقمي، بل سلعة تصل إلى المشتري بعد إتمام الطلب.",
+            # Punctuation inside the negation word.
+            "هذا لي.س منتج رقمي، بل سلعة تصل إلى المشتري بعد إتمام الطلب.",
+            "هذا لي،س منتج رقمي، بل سلعة تصل إلى المشتري بعد إتمام الطلب.",
+            # English negation split by spaces and a broken contraction.
+            "This is n o t a digital product, and buyers receive a "
+            "parcel after ordering from this page.",
+            "This isn t a digital product, and buyers receive a parcel "
+            "after ordering from this page.",
+            # Chinese negation split by spaces.
+            "这不 是数字产品，买家下单后需要收到实物，配送条款必须检查。",
+            "这并 非数字产品，买家下单后需要收到实物，配送信息不能省略。",
+            # Negation parked in a fragment sentence before the ground.
+            "هذا ليس. منتج رقمي يصل إلى المشتري بعد إتمام الطلب من الصفحة.",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                self.assert_delivery_rejected(justification)
+
+    def test_semantic_negation_rejected(self):
+        cases = [
+            "من الخطأ القول إن هذا منتج رقمي، فالمشتري يستلم سلعة بعد الطلب.",
+            "من غير الصحيح إطلاقا أن يوصف هذا المنتج المعروض بأنه منتج رقمي.",
+            "القول إن هذا منتج رقمي قول خاطئ تماما، فالمشتري يستلم سلعة.",
+            "It is wrong to say this is a digital product, because "
+            "buyers receive a parcel after ordering.",
+            "说这是数字产品是错误的，买家下单后需要收到实物商品。",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                self.assert_delivery_rejected(justification)
+
+    def test_ambiguous_or_conflicting_ground_rejected(self):
+        cases = [
+            "ربما يكون هذا منتج رقمي وربما لا، ولم يتأكد الأمر من الصفحة.",
+            "قد يكون هذا منتجا رقميا أو سلعة تصل للمشتري، والأمر غير محسوم.",
+            "This might be a digital product, but the page does not "
+            "confirm how buyers receive it after ordering.",
+            # Negation far before the affirming phrase still negates it.
+            "ليس من الصحيح بأي حال من الأحوال أن يقال إن هذا منتج رقمي.",
+            # Conflict in the sentence after the ground.
+            "This is a digital product delivered electronically to "
+            "buyers. Actually, that is not the case for this listing.",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                self.assert_delivery_rejected(justification)
+        # Doubt in the page evidence rejects too, even with a clean
+        # justification.
+        self.assert_delivery_rejected(
+            "This is a digital product delivered electronically, so "
+            "there is no physical shipment to the chosen market.",
+            evidence="Page maybe sells a digital product by download link.",
+        )
+
+    def test_legitimate_grounds_still_accepted(self):
+        cases = [
+            # Conclusion wording after the ground is not self-negation.
+            "This digital product is delivered electronically and "
+            "delivery terms do not apply to this listing at all.",
+            "هذا منتج رقمي يسلم إلكترونيا، وشروط التوصيل لا تنطبق عليه.",
+            # A negated contradiction states the ground clearly.
+            "This is not a physical product but a digital product "
+            "delivered electronically to buyers in the market.",
+            "هذا ليس منتجا ماديا بل منتج رقمي يسلم إلكترونيا للمشتري.",
+        ]
+        for justification in cases:
+            with self.subTest(justification=justification):
+                data = self.baseline()
+                data["criteria"]["delivery_terms"] = {
+                    "status": "not_applicable",
+                    "evidence": "Page sells a digital product by download.",
+                    "na_reason_code": "digital_electronic_delivery",
+                    "justification": justification,
+                }
+                result = score.evaluate(data)
+                self.assertEqual(result["classification"], "ready")
+                self.assertIn("delivery_terms", result["not_applicable"])
 
 
 class InjectionTests(unittest.TestCase):
