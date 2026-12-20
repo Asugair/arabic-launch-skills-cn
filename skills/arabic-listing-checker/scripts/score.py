@@ -32,10 +32,15 @@ Rules enforced here:
     criterion it is accepted only with an explicit reason code from the
     closed list for that criterion, page evidence showing that nature,
     and a written justification affirming the same reason. The evidence
-    and justification are also scanned for negation and contradiction
-    around the affirming phrases in Arabic, Chinese, and English, so a
-    sentence such as "this is not a digital product" cannot pass by
-    containing the words "digital product". Generic wording such as
+    and justification are also scanned, fail closed, for negation
+    anywhere before an affirming phrase, including
+    negation split by spaces or punctuation, for semantic negation
+    such as "it is wrong to say" and its Arabic and Chinese
+    equivalents, for ambiguity such as "maybe", and for
+    contradiction, in Arabic, Chinese, and English. A sentence such
+    as "this is not a digital product" cannot pass by containing the
+    words "digital product", and a doubtful or conflicting ground
+    cannot exclude a critical criterion. Generic wording such as
     "not relevant" or "does not apply" is rejected.
   - Essential payment and delivery information must be complete for a
     ready classification. local_payment or delivery_terms judged partial
@@ -284,18 +289,76 @@ CRITICAL_NA_REASONS = {
     },
 }
 
-# Negation markers checked in the window before an affirming or
-# contradicting phrase, across the three report languages. A negated
-# affirmation never counts, and its presence rejects the exclusion.
+# Negation markers checked anywhere before an affirming phrase,
+# across the three report languages, after the
+# affirming phrases themselves are removed. A negated affirmation
+# never counts, and its presence rejects the exclusion. Markers
+# split by spaces or punctuation, such as the Arabic negation
+# written as separate letters or "n o t", are reconstructed from
+# short token runs before matching.
 NEGATION_MARKERS = (
     # English
     "not", "no", "never", "isnt", "isn't", "arent", "aren't", "dont",
     "don't", "doesnt", "doesn't", "cannot", "cant", "can't", "non",
+    "nothing", "none", "neither", "nor", "nowhere",
     # Arabic, including common dialect forms
-    "ليس", "ليست", "لست", "لا", "غير", "مو", "مش", "ما هو", "ماهو",
-    "ماهي", "لم", "لن", "بدون",
+    "ليس", "ليست", "لست", "لا", "غير", "مو", "مش", "مب", "ما هو", "ماهو",
+    "ماهي", "ماهوب", "لم", "لن", "بدون",
     # Chinese
-    "不是", "并非", "非", "没有", "没", "不",
+    "不是", "并非", "并不", "非", "没有", "没", "不",
+)
+
+# Semantic negation: wording that denies the ground without a plain
+# negation marker next to the affirming phrase, such as the Arabic
+# "it is wrong to say" or "it is not correct that". Any hit anywhere
+# in the evidence or justification rejects the exclusion, because a
+# justification that argues against its own ground is a conflict,
+# and a critical criterion is never excluded on a conflict.
+SEMANTIC_NEGATION_PATTERNS = (
+    # Arabic
+    "من الخطأ", "خطأ القول", "القول خطأ", "قول خاطئ", "وصف خاطئ",
+    "غير صحيح", "من غير الصحيح", "لا يصح", "ادعاء", "يدعي", "يزعم",
+    "زعم", "ينفي", "منفي", "أنكر", "باطل", "كاذب", "مضلل", "مستحيل",
+    "خلاف الحقيقة", "عكس الحقيقة", "لا أساس", "ليس كذلك", "لا بل",
+    # English
+    "wrong to say", "wrong to call", "incorrect to say", "incorrect",
+    "false claim", "it is false", "untrue", "not true", "not the case",
+    "actually not", "not actually", "not really", "mistaken",
+    "erroneous", "misleading", "falsely", "denies", "denied",
+    "refutes",
+    # Chinese
+    "错误的说法", "说错了", "错误", "不正确", "不属实", "否认", "谎称",
+    "误称", "并非事实", "不是事实", "虚假", "实际上不是", "其实不是",
+    "并非如此",
+)
+
+# Ambiguity: wording that leaves the product or channel nature
+# doubtful. Doubt cannot exclude a critical criterion. The agent
+# judges the criterion, marks it unknown, or asks for human review.
+AMBIGUITY_PATTERNS = (
+    # Arabic
+    "ربما", "قد يكون", "قد تكون", "محتمل", "احتمال", "غير مؤكد",
+    "غير واضح", "غير معروف", "لا نعرف", "مش متأكد", "يمكن أن يكون",
+    "أو لا", "يبدو أنه", "مجهول",
+    # English
+    "maybe", "perhaps", "possibly", "might be", "could be",
+    "uncertain", "unclear", "unknown", "ambiguous", "seems to be",
+    "appears to be", "presumably", "probably",
+    # Chinese
+    "可能", "也许", "或许", "不确定", "不清楚", "是否", "似乎", "大概",
+)
+
+# Conclusion phrases that state the exclusion itself. They are
+# removed before scanning so a legitimate sentence such as a
+# digital product whose delivery terms do not apply is not read as
+# negating its own ground. They never affirm a reason on their own:
+# an affirming phrase for the selected code is still required.
+CONCLUSION_PHRASES = (
+    "not applicable", "is not applicable", "does not apply",
+    "do not apply", "no shipment needed", "no delivery needed",
+    "لا ينطبق", "لا تنطبق", "غير منطبق", "غير منطبقة", "لا يطبق",
+    "لا حاجة للشحن", "لا حاجة للتوصيل",
+    "不适用", "无需配送", "无配送",
 )
 
 MIN_JUSTIFICATION_LENGTH = 40
@@ -354,16 +417,21 @@ def _check_evidence(evidence, where):
 def _normalize_for_match(text):
     """Normalize text for negation-aware phrase matching.
 
-    Case, punctuation, spacing, Arabic diacritics and tatweel, and
-    common Arabic letter variants must not let a negated affirmation
-    slip past, or block a plainly written legitimate one.
+    Case, punctuation, spacing, Arabic diacritics and tatweel,
+    zero-width characters, and common Arabic letter variants must
+    not let a negated affirmation slip past, or block a plainly
+    written legitimate one. All punctuation becomes spaces, so a
+    negation split or separated by punctuation, including a full
+    stop inside the negation word itself, is still seen.
     """
     text = unicodedata.normalize("NFKC", text).lower()
-    text = re.sub(r"[\u064b-\u0652\u0640]", "", text)
+    text = re.sub(r"[\u064b-\u0652\u0640\u200b-\u200f\ufeff]", "", text)
     text = text.translate(str.maketrans({
         "إ": "ا", "أ": "ا", "آ": "ا", "ى": "ي", "ؤ": "و", "ئ": "ي",
     }))
-    text = re.sub(r"[\u060c\u061b\u061f\u3001\u3002\uff0c\uff1b\uff1f]", " ", text)
+    text = re.sub(r"[\u060c\u061b\u061f\u066a-\u066d]", " ", text)
+    text = re.sub(r"\.{2,}|\u2026", " ", text)
+    text = re.sub(r"[.!?\u061f](?=\s|$)|[\u3002\uff01\uff1f\n]", " . ", text)
     text = re.sub(r"[^0-9a-z\u0600-\u06ff\u4e00-\u9fff]+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
@@ -380,59 +448,186 @@ def _phrase_occurrences(normalized_text, phrases):
             start = normalized_text.find(needle, start + 1)
 
 
-def _is_negated(normalized_text, start, affirm_phrases=()):
-    """True when a negation marker sits just before position start.
+def _remove_phrases(normalized_text, phrases):
+    """Remove every occurrence of the phrases, longest first."""
+    cleaned = normalized_text
+    needles = sorted(
+        {_normalize_for_match(phrase) for phrase in phrases},
+        key=len, reverse=True,
+    )
+    for needle in needles:
+        if needle:
+            cleaned = cleaned.replace(needle, " ")
+    return re.sub(r"\s+", " ", cleaned).strip()
 
-    Other affirming phrases inside the window are removed first, so a
-    legitimate chain such as "free app with no purchase and no
-    checkout" does not read its own affirmations as negation.
+
+def _contains_negation(normalized_text):
+    """Return the negation marker found in the text, or None.
+
+    Catches a marker as its own token, attached to a preceding word
+    with no space (Chinese and Arabic write negation this way),
+    prefixed by an Arabic conjunction, and split into short token
+    runs by spaces or punctuation, which normalization has already
+    turned into spaces: separate Arabic letters, "n o t", or a
+    contraction broken as "isn t" all reconstruct to the marker.
     """
-    window = normalized_text[max(0, start - 28):start]
-    for phrase in affirm_phrases:
-        window = window.replace(_normalize_for_match(phrase), " ")
-    tokens = window.split()
-    for marker in NEGATION_MARKERS:
-        normalized_marker = _normalize_for_match(marker)
-        if not normalized_marker:
+    tokens = [token for token in normalized_text.split() if token != "."]
+    markers = {
+        _normalize_for_match(marker) for marker in NEGATION_MARKERS
+    }
+    single = {marker for marker in markers if " " not in marker}
+    for marker in markers:
+        if " " in marker and marker in normalized_text:
+            return marker
+    for token in tokens:
+        if token in single:
+            return token
+        if len(token) > 1 and token[0] in "وفا" and token[1:] in single:
+            return token[1:]
+        for marker in single:
+            if token.endswith(marker) and all(
+                "\u4e00" <= char <= "\u9fff" for char in marker
+            ) and any(
+                "\u4e00" <= char <= "\u9fff" for char in token
+            ):
+                return marker
+    for index in range(len(tokens)):
+        joined = ""
+        best = None
+        for token in tokens[index:index + 4]:
+            if len(token) > 3:
+                break
+            joined += token
+            if len(joined) >= 2 and joined in single:
+                best = joined
+        if best:
+            return best
+    return None
+
+
+def _remove_negated_contradictions(normalized_text, reason):
+    """Remove a contradiction phrase that is itself negated.
+
+    "Not a physical product but a digital product" states the
+    ground clearly. Removing the negated contradiction keeps that
+    legitimate phrasing from reading as negation of the ground,
+    while an unnegated contradiction still rejects below.
+    """
+    markers = sorted(
+        {_normalize_for_match(marker) for marker in NEGATION_MARKERS},
+        key=len, reverse=True,
+    )
+    marker_pattern = "|".join(re.escape(marker) for marker in markers)
+    cleaned = normalized_text
+    needles = sorted(
+        {_normalize_for_match(phrase)
+         for phrase in reason["contradictions"]},
+        key=len, reverse=True,
+    )
+    for needle in needles:
+        if not needle:
             continue
-        if " " in normalized_marker:
-            if normalized_marker in window:
-                return True
-        elif normalized_marker in tokens:
-            return True
-        elif len(normalized_marker) >= 2 and any(
-            token.endswith(normalized_marker) for token in tokens[-3:]
-        ):
-            # Chinese and Arabic negation often attaches to the word
-            # before the phrase with no space, for example 不是数字产品
-            # or ليسمنتجا in sloppy spacing.
-            return True
-    return False
+        pattern = (
+            r"(?:^|(?<=\s))[وفا]?(?:" + marker_pattern + r")"
+            r"\s*(?:a |an |the )?" + re.escape(needle)
+        )
+        cleaned = re.sub(pattern, " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _clean_for_scan(normalized_text, reason):
+    """Text with affirming and conclusion phrases removed.
+
+    What remains is scanned for negation, semantic negation, and
+    ambiguity, so the negation inside an affirming phrase such as
+    "no physical shipment" never counts against itself.
+    """
+    cleaned = _remove_phrases(
+        normalized_text, tuple(reason["affirm"]) + CONCLUSION_PHRASES
+    )
+    return _remove_negated_contradictions(cleaned, reason)
+
+
+def _text_prefix(normalized_text, start):
+    """All normalized text before start.
+
+    Scope deliberately crosses sentence boundaries: a negation
+    parked in a fragment sentence before the affirming phrase,
+    separated by a full stop, is still a negation of the ground.
+    Affirming and conclusion phrases are removed before scanning,
+    so a legitimate earlier sentence stating the ground itself
+    does not count against it.
+    """
+    return normalized_text[:start]
+
+
+def _semantic_or_ambiguity_hit(normalized_text, reason):
+    """Return a semantic negation or ambiguity pattern, or None.
+
+    Searched over the whole text, not only before the affirming
+    phrase, because the denial or doubt can follow the ground or
+    sit in the next sentence. A despaced copy is searched too, so
+    spacing inserted inside the pattern does not hide it.
+    """
+    cleaned = _clean_for_scan(normalized_text, reason)
+    despaced = cleaned.replace(" ", "").replace(".", "")
+    patterns = SEMANTIC_NEGATION_PATTERNS + AMBIGUITY_PATTERNS
+    for pattern in patterns:
+        needle = _normalize_for_match(pattern)
+        if not needle:
+            continue
+        if " " in needle:
+            if re.search(
+                r"(?<!\S)" + re.escape(needle) + r"(?!\S)", cleaned
+            ):
+                return pattern
+        elif needle in cleaned:
+            return pattern
+        compact = needle.replace(" ", "")
+        if len(compact) >= 6 and compact in despaced:
+            return pattern
+    return None
 
 
 def _check_reason_text(criterion_id, code, reason, field, text):
     """Check one text against the selected reason code.
 
-    Returns True when the text affirms the reason without negation.
-    Raises when the text negates the affirmation or states a
-    contradiction, because either one means the selected reason does
-    not describe this product or channel.
+    Returns True when the text affirms the reason cleanly. Raises
+    when negation anywhere before an affirming phrase,
+    including split negation, semantic negation,
+    ambiguity, or a contradiction anywhere in the text means the
+    selected reason does not safely describe this product or
+    channel. The gate fails closed: conflict or doubt in the
+    evidence or justification never excludes a critical criterion.
     """
     normalized = _normalize_for_match(text)
     affirmed = False
     for phrase, start in _phrase_occurrences(normalized, reason["affirm"]):
-        if _is_negated(normalized, start, reason["affirm"]):
+        affirmed = True
+        prefix = _clean_for_scan(_text_prefix(normalized, start), reason)
+        marker = _contains_negation(prefix)
+        if marker:
             raise InputError(
                 f"criteria.{criterion_id}: {field} negates the selected "
-                f"not_applicable reason {code!r} near {phrase!r}. A "
+                f"not_applicable reason {code!r} near {phrase!r} "
+                f"(negation {marker!r} before it). A "
                 "negated ground cannot exclude a critical criterion. "
                 "Judge the criterion from the page, or mark it unknown."
             )
-        affirmed = True
+    hit = _semantic_or_ambiguity_hit(normalized, reason)
+    if hit:
+        raise InputError(
+            f"criteria.{criterion_id}: {field} negates or casts doubt "
+            f"on the selected not_applicable reason {code!r} "
+            f"({hit!r}). Semantic negation, conflict, or ambiguity "
+            "cannot exclude a critical criterion. Judge the "
+            "criterion from the page, or mark it unknown."
+        )
     for phrase, start in _phrase_occurrences(
         normalized, reason["contradictions"]
     ):
-        if not _is_negated(normalized, start, reason["affirm"]):
+        prefix = _clean_for_scan(_text_prefix(normalized, start), reason)
+        if not _contains_negation(prefix[-48:]):
             raise InputError(
                 f"criteria.{criterion_id}: {field} contradicts the "
                 f"selected not_applicable reason {code!r} near "
