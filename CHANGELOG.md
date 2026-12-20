@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3, 2026-12-20
+
+- Critical `not_applicable` gate hardened after independent field testing of 0.3.2 found three bypasses that could exclude `delivery_terms` and classify a page 100/100 ready. Negation split by spaces or punctuation, such as Arabic negation written as separate letters, punctuation inside the negation word, or "n o t", is reconstructed and rejected. Semantic negation such as the Arabic "من الخطأ القول" (it is wrong to say) and "من غير الصحيح أن" (it is not correct that), and English and Chinese equivalents, is rejected anywhere in the evidence or justification. Ambiguity and conflict, such as "maybe" or "ربما", a negation far before the affirming phrase, or a denial in the following sentence, also reject: a critical criterion is never excluded on doubt or on a justification that argues against its own ground
+- Legitimate grounds still pass, including conclusion wording after the ground, such as delivery terms that do not apply to a digital product, and a negated contradiction that states the ground clearly, such as "not a physical product but a digital product"
+- Tests grow from 87 to 91, adding the three field-test bypass groups as regression tests in Arabic, English, and Chinese, plus legitimate ground acceptance. Published on GitHub on 2026-12-20 after maintainer approval. Automatic triggering inside Codex and the model's own resistance to misleading instructions while reading a real page remain untested
+
 ## 0.3.2, 2026-12-20
 
 - Negation bypass closed, found in maintainer field testing of 0.3.1: a justification such as "هذا ليس منتجا رقميا" (this is not a digital product) previously passed because it contained the accepted words for a digital product. Critical `not_applicable` now requires an explicit `na_reason_code` from the closed list for that criterion, page evidence affirming that reason, and a justification affirming the same reason. Free text alone never opens the gate

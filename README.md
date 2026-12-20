@@ -46,7 +46,7 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 ## 版本状态
 
-0.3.2 已于 2026-12-20 发布到 GitHub。0.3.2 堵住否定绕过：关键项的 not_applicable 需要明确的原因代码、页面证据和书面理由三者一致，证据和理由中出现否定或矛盾会被拒绝，例如「这不是数字产品」不能靠包含「数字产品」过关。支付或配送信息不完整时，无论分数多高都不判为就绪。Codex 中的自动触发尚未实测，因为其独立运行界面当前不可用，我们不声称已验证。
+0.3.3 已于 2026-12-20 发布到 GitHub。0.3.3 堵住独立实测在 0.3.2 中发现的三个绕过：被空格或标点拆开的否定、「说这是……是错误的」一类语义否定，以及含糊或自相矛盾的理由，都不能再排除关键项。0.3.2 已于 2026-12-20 发布到 GitHub。0.3.2 堵住否定绕过：关键项的 not_applicable 需要明确的原因代码、页面证据和书面理由三者一致，证据和理由中出现否定或矛盾会被拒绝，例如「这不是数字产品」不能靠包含「数字产品」过关。支付或配送信息不完整时，无论分数多高都不判为就绪。Codex 中的自动触发尚未实测，模型在读取真实页面时对误导指令的抵抗也尚未实测，我们不声称已验证。
 
 ## 付费与人工服务
 
@@ -105,7 +105,7 @@ Compatibility, stated plainly: this skill follows the Agent Skills open format, 
 
 ### Status
 
-Version 0.3.2 was published on GitHub on 2026-12-20. Version 0.3.2 closes a negation bypass found in field testing: critical not_applicable now requires an explicit reason code, page evidence, and a justification that all agree, and negation or contradiction in the evidence or justification is rejected, so "this is not a digital product" cannot pass by containing the accepted words. Incomplete payment or delivery information still prevents a ready classification however high the score is. Automatic triggering inside Codex has not been tested because its standalone runtime interface is currently unavailable, and no verified compatibility is claimed.
+Version 0.3.3 was published on GitHub on 2026-12-20. Version 0.3.3 closes three bypasses found in independent field testing of 0.3.2: negation split by spaces or punctuation, semantic negation such as "it is wrong to say", and ambiguous or conflicting grounds can no longer exclude a critical criterion. Version 0.3.2 was published on GitHub on 2026-12-20. Version 0.3.2 closes a negation bypass found in field testing: critical not_applicable now requires an explicit reason code, page evidence, and a justification that all agree, and negation or contradiction in the evidence or justification is rejected, so "this is not a digital product" cannot pass by containing the accepted words. Incomplete payment or delivery information still prevents a ready classification however high the score is. Automatic triggering inside Codex has not been tested, and neither has the model's own resistance to misleading instructions while reading a real page. No verified compatibility is claimed.
 
 ### Paid and human services
 
