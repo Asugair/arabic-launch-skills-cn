@@ -28,7 +28,17 @@ Rules enforced here:
     the link cannot be reached. An unreachable link is unknown evidence,
     never a pass.
   - unknown earns no points and lowers evidence completeness.
-  - not_applicable leaves the denominator entirely.
+  - not_applicable leaves the denominator entirely. For a critical
+    criterion it is accepted only with a specific written justification
+    tied to the nature of the product or channel, naming an accepted
+    ground for that criterion. Generic wording such as "not relevant" or
+    "does not apply" is rejected, so a critical criterion cannot be
+    bypassed by relabeling missing information.
+  - Essential payment and delivery information must be complete for a
+    ready classification. local_payment or delivery_terms judged partial
+    or unknown prevents ready however high the score is, and the gap is
+    named in the output. A justified not_applicable on those criteria,
+    such as a digital product with electronic delivery, is not a gap.
   - Readiness score and evidence completeness are separate numbers.
   - Below 70 percent evidence completeness the readiness score is withheld
     as null, with the reason stated. A number built on less than 70 percent
@@ -115,6 +125,51 @@ CRITICAL_CRITERIA = {
     "policy_consistency": "information_safety",
 }
 
+# Payment and delivery information is essential, not one weighted item
+# among many. Partial or unknown on either prevents a ready
+# classification however high the score is.
+ESSENTIAL_CRITERIA = ("local_payment", "delivery_terms")
+ESSENTIAL_GAP_STATUSES = ("partial", "unknown")
+
+# A critical criterion may be not_applicable only on an accepted ground
+# tied to what the product or channel actually is. The justification must
+# name one of these grounds in English, Chinese, or Arabic. Grounds are
+# deliberately narrow: a paid physical product has payment and delivery,
+# and a seller policy page has policies to keep consistent.
+CRITICAL_NA_GROUNDS = {
+    "local_payment": (
+        "free product", "free app", "free download", "no purchase",
+        "no checkout", "nothing to pay", "no payment is taken",
+        "lead generation only", "no in-app purchase",
+        "免费应用", "免费产品", "免费下载", "无需付款", "没有结账",
+        "不收取付款", "منتج مجاني", "تطبيق مجاني", "لا يوجد دفع",
+        "بدون شراء", "لا يتم تحصيل أي دفع",
+    ),
+    "delivery_terms": (
+        "digital product", "digital download", "delivered electronically",
+        "electronic delivery", "online service", "subscription access",
+        "software license", "no physical shipment",
+        "数字产品", "电子交付", "在线服务", "下载交付", "无实物配送",
+        "منتج رقمي", "تسليم إلكتروني", "خدمة عبر الإنترنت",
+        "تحميل رقمي", "لا يوجد شحن مادي",
+    ),
+    "specs_comparable": (
+        "no technical specifications", "no specifications to compare",
+        "single handmade", "one-off handmade",
+        "creative service with no specifications",
+        "没有技术规格", "无规格可比", "手工孤品",
+        "لا توجد مواصفات تقنية", "قطعة يدوية فريدة",
+    ),
+    "policy_consistency": (
+        "platform policies govern exclusively", "no seller policy text",
+        "marketplace policies apply exclusively",
+        "平台政策统一适用", "没有卖家政策文本",
+        "سياسات المنصة تنطبق حصريا", "لا يوجد نص سياسة للبائع",
+    ),
+}
+
+MIN_JUSTIFICATION_LENGTH = 40
+
 # Below this share of applicable points backed by evidence, the readiness
 # score is withheld as null. See the module docstring for the reasoning.
 EVIDENCE_COMPLETENESS_THRESHOLD = 70.0
@@ -130,7 +185,7 @@ TOP_LEVEL_KEYS = {
     "market", "product", "category", "channel",
     "brand_pronunciation_confirmed", "criteria", "blockers", "page_text",
 }
-CRITERION_KEYS = {"id", "status", "evidence"}
+CRITERION_KEYS = {"id", "status", "evidence", "justification"}
 BLOCKER_KEYS = {"type", "evidence"}
 
 MIN_EVIDENCE_LENGTH = 8
@@ -162,6 +217,44 @@ def _check_evidence(evidence, where):
             f"{where}: evidence is only a URL. Quote what the page says. If "
             "the link cannot be reached, mark the criterion unknown, because "
             "an unreachable link is unknown evidence, never a pass."
+        )
+    return text
+
+
+def _check_critical_na_justification(criterion_id, justification):
+    """Accept not_applicable on a critical criterion only on a real ground.
+
+    The justification must be a specific written statement tied to the
+    nature of the product or channel and must name an accepted ground for
+    this criterion. Missing, short, or generic wording is rejected, so
+    missing payment, delivery, specification, or policy information
+    cannot be relabeled out of the denominator.
+    """
+    grounds = CRITICAL_NA_GROUNDS[criterion_id]
+    examples = ", ".join(grounds[:4])
+    if not justification:
+        raise InputError(
+            f"criteria.{criterion_id}: {criterion_id} is a critical "
+            "criterion, so not_applicable requires a justification field "
+            "naming a ground tied to the nature of the product or "
+            f"channel, for example: {examples}. Missing information is "
+            "unknown or not_met, never not_applicable."
+        )
+    text = justification.strip()
+    lowered = text.lower()
+    # Chinese carries more meaning per character, so count CJK
+    # characters double toward the minimum length.
+    weighted_length = sum(2 if ord(char) > 0x2E7F else 1 for char in text)
+    if weighted_length < MIN_JUSTIFICATION_LENGTH or not any(
+        ground in lowered for ground in grounds
+    ):
+        raise InputError(
+            f"criteria.{criterion_id}: justification {justification!r} "
+            "does not name an accepted ground for skipping this critical "
+            "criterion. Generic wording such as 'not relevant' or 'does "
+            "not apply' is rejected. State the product or channel nature "
+            f"specifically, for example: {examples}. If no accepted "
+            "ground fits, judge the criterion or mark it unknown."
         )
     return text
 
@@ -226,12 +319,33 @@ def _normalize_criteria(raw):
             if not isinstance(evidence, str):
                 raise InputError(f"criteria.{criterion_id}: evidence must be a text string.")
             evidence = evidence.strip() or None
-        entries[criterion_id] = {"status": status, "evidence": evidence}
+        justification = entry.get("justification")
+        if justification is not None:
+            if not isinstance(justification, str):
+                raise InputError(
+                    f"criteria.{criterion_id}: justification must be a text string."
+                )
+            justification = justification.strip() or None
+        if status == "not_applicable" and criterion_id in CRITICAL_CRITERIA:
+            # Evidence must show the product or channel nature on the page,
+            # and the justification must name an accepted ground. A bare
+            # claim in the justification alone is not enough.
+            evidence = _check_evidence(evidence, f"criteria.{criterion_id}")
+            justification = _check_critical_na_justification(
+                criterion_id, justification
+            )
+        entries[criterion_id] = {
+            "status": status, "evidence": evidence,
+            "justification": justification,
+        }
 
     # A criterion the agent did not judge is unknown, not average and not a
     # pass. It earns nothing and lowers evidence completeness.
     for criterion_id in CRITERIA_BY_ID:
-        entries.setdefault(criterion_id, {"status": "unknown", "evidence": None})
+        entries.setdefault(
+            criterion_id,
+            {"status": "unknown", "evidence": None, "justification": None},
+        )
     return entries
 
 
@@ -361,6 +475,7 @@ def evaluate(data):
             "status": status,
             "points_earned": earned,
             "evidence": entry["evidence"],
+            "justification": entry.get("justification"),
         })
 
     if applicable_points == 0:
@@ -397,6 +512,20 @@ def evaluate(data):
         for criterion_id in CRITICAL_CRITERIA
         if criteria[criterion_id]["status"] == "unknown"
     ]
+    essential_gaps = [
+        {
+            "criterion": criterion_id,
+            "status": criteria[criterion_id]["status"],
+            "reason": (
+                f"{criterion_id} is {criteria[criterion_id]['status']}: "
+                "essential payment or delivery information is incomplete, "
+                "so the page cannot be classified ready however high the "
+                "score is."
+            ),
+        }
+        for criterion_id in ESSENTIAL_CRITERIA
+        if criteria[criterion_id]["status"] in ESSENTIAL_GAP_STATUSES
+    ]
     unknowns = [d["id"] for d in details if d["status"] == "unknown"]
     not_applicable = [d["id"] for d in details if d["status"] == "not_applicable"]
 
@@ -427,6 +556,18 @@ def evaluate(data):
                 "Not ready, whatever the score says: a blocker in payment, "
                 "delivery, information safety, or regulatory fit must be fixed "
                 "before this page can be called ready."
+            )
+        elif raw_score >= 80 and essential_gaps:
+            classification = "not_ready"
+            verdict_code = "essential_payment_delivery_incomplete"
+            gap_names = ", ".join(
+                f"{gap['criterion']} ({gap['status']})" for gap in essential_gaps
+            )
+            verdict = (
+                "Score is in the top band, but essential payment or "
+                f"delivery information is incomplete: {gap_names}. A page "
+                "cannot be called ready while buyers cannot see complete "
+                "payment or delivery terms. Complete those terms first."
             )
         elif raw_score >= 80 and critical_unknowns:
             classification = "not_ready"
@@ -497,6 +638,12 @@ def evaluate(data):
         "verdict": verdict,
         "blockers": blockers,
         "critical_unknowns": critical_unknowns,
+        "essential_gaps": essential_gaps,
+        "not_applicable_justifications": {
+            d["id"]: d["justification"]
+            for d in details
+            if d["status"] == "not_applicable" and d["justification"]
+        },
         "unknowns": unknowns,
         "not_applicable": not_applicable,
         "brand_pronunciation": brand_pronunciation,
@@ -550,6 +697,14 @@ def render_text(result):
             )
     else:
         lines.append("Blockers: none found in this check")
+    if result["essential_gaps"]:
+        lines.append(
+            "Essential payment/delivery gaps (prevent ready): "
+            + ", ".join(
+                f"{gap['criterion']} ({gap['status']})"
+                for gap in result["essential_gaps"]
+            )
+        )
     if result["critical_unknowns"]:
         lines.append(
             "Critical unknowns (prevent ready until judged): "
@@ -562,6 +717,10 @@ def render_text(result):
             "Not applicable (excluded from the denominator): "
             + ", ".join(result["not_applicable"])
         )
+        for criterion_id, justification in (
+            result["not_applicable_justifications"].items()
+        ):
+            lines.append(f"  Justification {criterion_id}: {justification}")
 
     lines.append("Areas (earned of applicable points):")
     for area in result["areas"]:
@@ -678,6 +837,10 @@ def render_criteria(as_json):
                     "points": criterion["points"],
                     "label": criterion["label"],
                     "critical_blocker_type": CRITICAL_CRITERIA.get(criterion["id"]),
+                    "essential_for_ready": criterion["id"] in ESSENTIAL_CRITERIA,
+                    "not_applicable_grounds": list(
+                        CRITICAL_NA_GROUNDS.get(criterion["id"], ())
+                    ),
                 }
                 for criterion in CRITERIA
             ],
@@ -696,6 +859,10 @@ def render_criteria(as_json):
             lines.append(f"{current_area}, {area_points} points")
         critical = CRITICAL_CRITERIA.get(criterion["id"])
         suffix = f" [critical: not_met raises a {critical} blocker]" if critical else ""
+        if criterion["id"] in ESSENTIAL_CRITERIA:
+            suffix += " [essential: partial or unknown prevents ready]"
+        if critical:
+            suffix += " [not_applicable needs a justification naming an accepted ground]"
         lines.append(
             f"  {criterion['id']} ({criterion['points']} points): "
             f"{criterion['label']}{suffix}"
