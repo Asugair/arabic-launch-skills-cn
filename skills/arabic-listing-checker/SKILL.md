@@ -4,7 +4,7 @@ description: "Check whether one product, store, marketplace listing, or app page
 license: MIT
 compatibility: "Runs in the seller's own agent. Scoring helper scripts/score.py needs Python 3 if the agent can run local scripts; otherwise apply references/checklist.md manually and say so."
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   author: "Arabic Launch"
 ---
 
@@ -79,6 +79,8 @@ Rules:
 - Every status needs evidence: quote or point to the exact page element, or state what is missing. A status without evidence is not a finding.
 - `unknown` is not a middle score and not a pass. It means the seller has not shown enough. Never convert missing evidence into assumed compliance.
 - Use `not_applicable` sparingly. A criterion the seller simply did not address is `not_met` or `unknown`, not `not_applicable`.
+- Critical criteria (`local_payment`, `delivery_terms`, `specs_comparable`, `policy_consistency`) accept `not_applicable` only with page evidence showing the product or channel nature plus a written `justification` naming an accepted ground for that criterion, as listed in `references/checklist.md`. Accepted examples: a digital product delivered electronically has no physical delivery terms, and a free app with no purchase has no payment to check. Generic wording such as "not relevant", "not needed", or "does not apply" is rejected by the script. If no accepted ground fits, judge the criterion or mark it `unknown`.
+- Essential payment and delivery information must be complete for a ready verdict. `local_payment` or `delivery_terms` judged `partial` or `unknown` prevents ready however high the estimate is, and the report names the gap before the estimate. A justified `not_applicable` on those criteria is not a gap.
 - Run `scripts/score.py` with the per-criterion statuses to get the readiness estimate and the evidence completeness. The exact input format is defined in `references/checklist.md` and in the script's own help output. Read those at run time instead of relying on memory of the interface. If the agent cannot run local scripts, apply the checklist manually, follow the same status rules, and state in the report that scoring was done manually without the script.
 - Report two separate numbers and never merge them: the readiness estimate, which judges the page, and evidence completeness, which judges how much of the checklist could actually be assessed. A high estimate on thin evidence must read as thin, not as good.
 - When evidence completeness is too low for a responsible number, withhold the score and say what evidence is missing. When a score is shown despite gaps, label it a preliminary estimate based only on the evidence provided. It is for prioritizing fixes. It is not a sales forecast and not a promise that paid spend will work.
