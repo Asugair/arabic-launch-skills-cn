@@ -4,6 +4,13 @@ Goal: keep developing until the free checker is comprehensive for a Chinese sell
 
 Rule: one free feature, Arabic Listing Checker. Depth grows inside it. Paid keyword data, rewrites, competitor and consumer research, human testing, and entry planning stay contact-only. The free skill is never a bulk translation tool.
 
+## 0.3.4, published 2026-12-20
+
+- [x] Adversative and semantic conflict cannot exclude a critical criterion, found in independent testing of 0.3.3
+- [x] Shared CLI and API JSON parser with duplicate-field rejection
+- [ ] Merge 0.3.4 after maintainer approval, then independent retest of the published version
+- [ ] Codex runtime testing when its standalone interface is available
+
 ## 0.3.3, published 2026-12-20
 
 - [x] Split negation, semantic negation, and ambiguous or conflicting grounds cannot exclude a critical criterion, found in independent field testing of 0.3.2
