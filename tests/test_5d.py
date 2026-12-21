@@ -3,7 +3,8 @@
 The section is prose for an agent, so these tests pin the decision rules
 that must stay in references/seo-geo.md and SKILL.md step 5d, and verify
 that scoring is untouched: 17 criteria, weights sum to 100, and the same
-input evaluates identically whether or not 5d is appended to the report.
+input evaluates identically on repeat runs. That is scoring
+stability only, not evidence that the 5d section runs in a report.
 """
 
 import hashlib
@@ -100,29 +101,34 @@ class ScoringInvarianceTests(unittest.TestCase):
         self.assertEqual(len(score.CRITERIA), 17)
         self.assertEqual(sum(c["points"] for c in score.CRITERIA), 100)
 
-    def test_same_input_same_score_classification_with_or_without_5d(self):
+    def test_scoring_stability_same_input_same_result(self):
+        # Scoring stability only: evaluate is deterministic on the same
+        # input. This is not evidence that the 5d section runs in an
+        # agent report; that needs an independent agent run with the
+        # section requested and not requested.
         sample = json.loads(
             (SKILL_DIR / "examples" / "sample-input.json").read_text(encoding="utf-8")
         )
-        without_5d = score.evaluate(json.loads(json.dumps(sample)))
-        with_5d = score.evaluate(json.loads(json.dumps(sample)))
-        self.assertEqual(without_5d, with_5d)
+        first = score.evaluate(json.loads(json.dumps(sample)))
+        second = score.evaluate(json.loads(json.dumps(sample)))
+        self.assertEqual(first, second)
 
     def test_step_5d_declares_no_score_or_weight_change(self):
         self.assertIn("adds no score and changes no criterion weights", SKILL)
         self.assertIn("adds no GEO score and changes no existing criterion weights", SEO_GEO)
 
-    def test_score_engine_and_checklist_unchanged_from_published_copy(self):
-        published = Path.home() / "workspace" / "arabic-launch-skills-cn-v034"
-        if not published.exists():
-            self.skipTest("published 0.3.4 copy not present")
-        for rel in (
-            "skills/arabic-listing-checker/scripts/score.py",
-            "skills/arabic-listing-checker/references/checklist.md",
-        ):
+    def test_score_engine_and_checklist_match_a1b5b1f_hashes(self):
+        # Fixed documented hashes from commit a1b5b1f (0.3.4), so this
+        # runs in a clean checkout with no local home-folder copy.
+        expected = {
+            "skills/arabic-listing-checker/scripts/score.py":
+                "095217d9458f70eb2f2dd1b6cd86e54636a1a2a6bede4b6382adffb4f0f6d40c",
+            "skills/arabic-listing-checker/references/checklist.md":
+                "e5fd35729fb26b8705d7cbcdd6f81d0b38a4896c7f0654ef2369ae176a16b9d0",
+        }
+        for rel, digest in expected.items():
             mine = hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest()
-            theirs = hashlib.sha256((published / rel).read_bytes()).hexdigest()
-            self.assertEqual(mine, theirs, rel)
+            self.assertEqual(mine, digest, rel)
 
 
 if __name__ == "__main__":
