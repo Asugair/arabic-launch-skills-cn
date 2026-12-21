@@ -117,12 +117,15 @@ class ScoringInvarianceTests(unittest.TestCase):
         self.assertIn("adds no score and changes no criterion weights", SKILL)
         self.assertIn("adds no GEO score and changes no existing criterion weights", SEO_GEO)
 
-    def test_score_engine_and_checklist_match_a1b5b1f_hashes(self):
-        # Fixed documented hashes from commit a1b5b1f (0.3.4), so this
-        # runs in a clean checkout with no local home-folder copy.
+    def test_score_engine_and_checklist_hashes_documented(self):
+        # checklist.md still matches commit a1b5b1f (0.3.4). score.py
+        # hash changed in the separate pending_review engine change:
+        # a critical not_applicable exclusion now yields pending_review
+        # instead of ready. Criterion weights and the checklist are
+        # unchanged, pinned by the tests above and the checklist hash.
         expected = {
             "skills/arabic-listing-checker/scripts/score.py":
-                "095217d9458f70eb2f2dd1b6cd86e54636a1a2a6bede4b6382adffb4f0f6d40c",
+                "cef7cd319e1a4aa876ccb454488582d6ed16cbae727efde4a88c353e3ed1781e",
             "skills/arabic-listing-checker/references/checklist.md":
                 "e5fd35729fb26b8705d7cbcdd6f81d0b38a4896c7f0654ef2369ae176a16b9d0",
         }

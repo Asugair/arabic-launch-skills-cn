@@ -866,7 +866,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
                              "shipment to the chosen market.",
         }
         result = score.evaluate(data)
-        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["classification"], "pending_review")
         self.assertEqual(result["essential_gaps"], [])
         self.assertIn("delivery_terms", result["not_applicable"])
         self.assertIn(
@@ -888,7 +888,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
                              "buyers in any market.",
         }
         result = score.evaluate(data)
-        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["classification"], "pending_review")
         self.assertEqual(result["essential_gaps"], [])
 
     def test_chinese_justification_ground_accepted(self):
@@ -899,7 +899,7 @@ class CriticalNaAndEssentialTests(unittest.TestCase):
             "na_reason_code": "digital_electronic_delivery",
             "justification": "这是数字产品，通过电子交付完成，没有实物配送到目标市场，因此配送条款不适用。",
         }
-        self.assertEqual(score.evaluate(data)["classification"], "ready")
+        self.assertEqual(score.evaluate(data)["classification"], "pending_review")
 
     def test_payment_partial_prevents_ready_at_high_score(self):
         data = self.baseline()
@@ -1147,7 +1147,7 @@ class CriticalNaNegationTests(unittest.TestCase):
             "justification": "هذا منتج رقمي يسلم إلكترونيا للمشتري، لذلك لا توجد شروط توصيل مادي تنطبق عليه.",
         }
         result = score.evaluate(data)
-        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["classification"], "pending_review")
         self.assertEqual(
             result["not_applicable_reason_codes"]["delivery_terms"],
             "digital_electronic_delivery",
@@ -1162,7 +1162,7 @@ class CriticalNaNegationTests(unittest.TestCase):
             "na_reason_code": "free_no_payment",
             "justification": "هذا تطبيق مجاني بدون شراء ولا يتم تحصيل أي دفع من المشترين في أي سوق.",
         }
-        self.assertEqual(score.evaluate(data)["classification"], "ready")
+        self.assertEqual(score.evaluate(data)["classification"], "pending_review")
 
 
 
@@ -1273,7 +1273,7 @@ class CriticalNaHardeningTests(unittest.TestCase):
                     "justification": justification,
                 }
                 result = score.evaluate(data)
-                self.assertEqual(result["classification"], "ready")
+                self.assertEqual(result["classification"], "pending_review")
                 self.assertIn("delivery_terms", result["not_applicable"])
 
 

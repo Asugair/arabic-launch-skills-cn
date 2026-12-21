@@ -69,7 +69,7 @@ class SemanticConflict034Tests(unittest.TestCase):
         result = score.evaluate(with_delivery(
             "منتج رقمي يسلم إلكترونيا برابط تحميل، ولا يوجد شحن مادي ولا نسخة ورقية."
         ))
-        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["classification"], "pending_review")
         self.assertEqual(result["readiness_score"], 100.0)
 
     def test_legitimate_negated_paper_still_passes(self):
@@ -77,7 +77,7 @@ class SemanticConflict034Tests(unittest.TestCase):
             "This is not a paper book. It is a digital product delivered electronically by download.",
             evidence="Digital product, electronic delivery, no physical shipment.",
         ))
-        self.assertEqual(result["classification"], "ready")
+        self.assertEqual(result["classification"], "pending_review")
 
     def test_legitimate_free_app_still_passes(self):
         data = ready_input()
@@ -87,7 +87,7 @@ class SemanticConflict034Tests(unittest.TestCase):
             "na_reason_code": "free_no_payment",
             "justification": "تطبيق مجاني بالكامل، لا يوجد دفع ولا يتم تحصيل أي دفع من المستخدم.",
         }
-        self.assertEqual(score.evaluate(data)["classification"], "ready")
+        self.assertEqual(score.evaluate(data)["classification"], "pending_review")
 
     def test_paid_but_claimed_free_is_rejected(self):
         data = ready_input()
