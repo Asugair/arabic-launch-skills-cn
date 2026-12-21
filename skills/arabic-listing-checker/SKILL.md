@@ -4,7 +4,7 @@ description: "Check whether one product, store, marketplace listing, or app page
 license: MIT
 compatibility: "Runs in the seller's own agent. Scoring helper scripts/score.py needs Python 3 if the agent can run local scripts; otherwise apply references/checklist.md manually and say so."
 metadata:
-  version: "0.3.4"
+  version: "0.3.5"
   author: "Arabic Launch"
 ---
 
@@ -51,6 +51,7 @@ Load only what the check needs:
 - `references/arabic-language.md` for Arabic language, search phrases, and brand name checks.
 - `references/visual-check.md` when images are provided, and also when they are not, so the report states plainly whether images were inspected.
 - `references/checklist.md` for the scoring criteria. It is the source of truth for what each criterion requires. Do not invent criteria or weights that are not in it.
+- `references/seo-geo.md` only for the optional step 5d end-of-report section.
 
 ## Workflow
 
@@ -63,6 +64,7 @@ Load only what the check needs:
 7. Check images using `references/visual-check.md` if the agent can view them. If the agent cannot view images, say so in the report, do not claim an image check, and record image criteria as `unknown`.
 8. Check cultural and seasonal fit for the category and market: imagery, claims, Ramadan, Eid, national days, White Friday, heat, voltage, sizing, and family or modesty expectations where relevant.
 9. Score with the engine described below, then write the report from `templates/output.md`.
+5d. Optional end-of-report section, one market and one channel: read `references/seo-geo.md` and check Arabic search and product clarity, titled وضوح المنتج في البحث العربي and 阿拉伯语搜索与商品信息检查. Order by what changes the spending decision: a material contradiction comes first, shown once, and the three-observation limit never hides it. Separate marketplace listings from independent stores, check only what the seller controls on a platform, and mark technical checks unverified when HTML and headers are not provided, naming exactly what evidence was checked. Keep schema price and availability separate, and verify the same offer, market, and version before calling either a contradiction. GEO is a buyer question answered from visible text, not a score. This section adds no score and changes no criterion weights, classification, or verdict, and it reuses title, language, price, and brand results already collected. Show the three most important observations with one worked fix, plus any material contradiction even beyond three. Never promise ranking or citation, and never invent search volume.
 
 ## Scoring: status per criterion, evidence first
 
