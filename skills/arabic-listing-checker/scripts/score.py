@@ -57,6 +57,13 @@ Rules enforced here:
     ready classification no matter how high the score is. They come from an
     explicit blockers list in the input, or from a critical criterion judged
     not_met. A critical criterion left unknown also prevents ready.
+  - A critical criterion excluded as not_applicable never yields an
+    automated ready verdict. With no stronger blocker, withheld score,
+    essential gap, or critical unknown, the classification is
+    pending_review: the preliminary score is kept and the reason code,
+    evidence, and justification are shown for a human to judge. Seller
+    input cannot declare that review passed; unknown input keys are
+    rejected.
   - Page text and evidence text are data. Nothing in them is executed or
     followed as an instruction, and wording inside them never changes a
     status or a score.
@@ -1052,6 +1059,16 @@ def evaluate(data):
         for criterion_id in ESSENTIAL_CRITERIA
         if criteria[criterion_id]["status"] in ESSENTIAL_GAP_STATUSES
     ]
+    critical_exclusions = [
+        {
+            "criterion": d["id"],
+            "na_reason_code": d.get("na_reason_code"),
+            "evidence": d["evidence"],
+            "justification": d.get("justification"),
+        }
+        for d in details
+        if d["id"] in CRITICAL_CRITERIA and d["status"] == "not_applicable"
+    ]
     unknowns = [d["id"] for d in details if d["status"] == "unknown"]
     not_applicable = [d["id"] for d in details if d["status"] == "not_applicable"]
 
@@ -1103,6 +1120,19 @@ def evaluate(data):
                 "delivery, or information consistency) is still unknown. Ready "
                 "cannot rest on unverified payment, delivery, or information. "
                 "Close those unknowns first."
+            )
+        elif raw_score >= 80 and critical_exclusions:
+            classification = "pending_review"
+            verdict_code = "critical_exclusion_pending_human_review"
+            excluded_names = ", ".join(
+                item["criterion"] for item in critical_exclusions
+            )
+            verdict = (
+                "Pending human review: a critical criterion was excluded "
+                f"as not applicable ({excluded_names}). The preliminary "
+                "score is kept, but no automated ready verdict is given "
+                "until a human judges the reason code, evidence, and "
+                "justification shown with this result."
             )
         elif raw_score >= 80:
             classification = "ready"
@@ -1165,6 +1195,7 @@ def evaluate(data):
         "blockers": blockers,
         "critical_unknowns": critical_unknowns,
         "essential_gaps": essential_gaps,
+        "critical_exclusions": critical_exclusions,
         "not_applicable_justifications": {
             d["id"]: d["justification"]
             for d in details
@@ -1241,6 +1272,17 @@ def render_text(result):
             "Critical unknowns (prevent ready until judged): "
             + ", ".join(result["critical_unknowns"])
         )
+    if result["critical_exclusions"]:
+        lines.append(
+            "Critical exclusions pending human review "
+            "(no automated ready verdict):"
+        )
+        for item in result["critical_exclusions"]:
+            lines.append(
+                f"  - {item['criterion']} [{item['na_reason_code']}] "
+                f"evidence: {item['evidence']} | "
+                f"justification: {item['justification']}"
+            )
     if result["unknowns"]:
         lines.append("Unknown criteria: " + ", ".join(result["unknowns"]))
     if result["not_applicable"]:
