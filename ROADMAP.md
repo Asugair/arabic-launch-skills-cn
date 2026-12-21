@@ -4,11 +4,19 @@ Goal: keep developing until the free checker is comprehensive for a Chinese sell
 
 Rule: one free feature, Arabic Listing Checker. Depth grows inside it. Paid keyword data, rewrites, competitor and consumer research, human testing, and entry planning stay contact-only. The free skill is never a bulk translation tool.
 
+## 0.3.5, published 2026-12-21
+
+- [x] Optional step 5d end-of-report section with `references/seo-geo.md`, no score and no change to the 17 criterion weights, classification, or verdict
+- [x] Review edits: material contradiction first and once, schema price and availability separated, canonical comparison without assertion, no platform policy claim without a current official source
+- [x] Tests for the 5d cases and score stability, 117 tests total
+- [x] Merge and publish 0.3.5 after maintainer approval, for reviewer inspection
+- [ ] Independent retest of the published 0.3.5, plus Codex automatic triggering and model resistance on a real page, all still untested
+
 ## 0.3.4, published 2026-12-20
 
 - [x] Adversative and semantic conflict cannot exclude a critical criterion, found in independent testing of 0.3.3
 - [x] Shared CLI and API JSON parser with duplicate-field rejection
-- [ ] Merge 0.3.4 after maintainer approval, then independent retest of the published version
+- [x] Merge 0.3.4 after maintainer approval, then independent retest of the published version
 - [ ] Codex runtime testing when its standalone interface is available
 
 ## 0.3.3, published 2026-12-20
