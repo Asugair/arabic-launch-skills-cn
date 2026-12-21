@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6, 2026-12-21
+
+- New classification `pending_review`: when a critical criterion is excluded as `not_applicable` and no stronger blocker, withheld score, essential gap, or critical unknown applies, the result is `pending_review` instead of an automated `ready`. The preliminary score is kept, and the excluded criterion, reason code, evidence, and justification are shown in `critical_exclusions` for a human to judge. It means the page may be fine, but a person must confirm the exclusion before any ready verdict. Seller input cannot declare that review passed; unknown input keys are rejected. A complete page with no critical exclusion can still classify `ready`, and blockers and withheld scores stay stronger
+- Criterion weights and the checklist are unchanged: the 17 criteria still sum to 100. The engine hash changed for this behavior, and the hash test documents why. Tests grow from 117 to 123, covering the legitimate digital exclusion, the parcel case, insufficient evidence staying withheld, a stronger blocker staying `not_ready`, rejected self-declared review, and `ready` with no critical exclusion. Independently tested before publishing. This release is the GitHub skill only; the website still announces 0.3.4 for its engine and interface, and its status is separate. Automatic triggering inside Codex and the model's own resistance to misleading instructions while reading a real page remain untested
+
 ## 0.3.5, 2026-12-21
 
 - Optional step 5d end-of-report section, Arabic search and product clarity, with a new reference `references/seo-geo.md`. One market and one channel, reusing title, language, price, and brand results already collected. It adds no score and changes no criterion weights, classification, or verdict: the 17 criteria and the scoring engine are unchanged from 0.3.4
