@@ -46,6 +46,8 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 ## 版本状态
 
+网站已于 2026-12-24 更新为人工检查申请页：https://arabiclaunch.duckdns.org/ 。卖家选择沙特、阿联酋或埃及，提交公开商品链接和微信或邮箱，并明确同意联系。页面说明我们会在 24 小时内通过同一联系方式回复免费人工检查结果。网站不再公开运行 0.3.6 评分界面；0.3.6 评分标准保留在本仓库 Skill 中，供团队和 Agent 使用。完整报告与阿拉伯语重写为付费人工服务，页面可申请报价，申请报价不等于购买。
+
 0.3.6 已于 2026-12-21 发布到 GitHub，指 GitHub 上的 Skill。关键项以 not_applicable 排除且无更强阻断时，分类为 pending_review 而非自动 ready：保留初步分数，并展示排除项与原因代码和证据和理由供人工判断，卖家输入不能自称已通过审核。网站已于 2026-12-22 与 0.3.6 统一：网站公布的引擎与界面均为 0.3.6，pending_review 分类已在网站上可见并经实测。0.3.5 已于 2026-12-21 发布到 GitHub，指 GitHub 上的 Skill。当时网站公布的引擎与界面仍为 0.3.4；网站已于 2026-12-22 更新至 0.3.6。5d 部分是 Skill 报告的可选部分，不在网站界面中。0.3.5 新增可选的报告末尾 5d 部分，阿拉伯语搜索与商品信息检查，带 references/seo-geo.md 参考。它不加分，不改变 17 项标准的权重、分类或结论，评分引擎与 0.3.4 相同。实质矛盾排第一且只出现一次，三条观察上限不会藏住它。0.3.4 已于 2026-12-20 发布到 GitHub。0.3.4 堵住转折与语义矛盾绕过：例如「标题说是数字产品，但是纸质书邮寄送达」不能再排除配送项并判为就绪。0.3.3 已于 2026-12-20 发布到 GitHub。0.3.3 堵住独立实测在 0.3.2 中发现的三个绕过：被空格或标点拆开的否定、「说这是……是错误的」一类语义否定，以及含糊或自相矛盾的理由，都不能再排除关键项。0.3.2 已于 2026-12-20 发布到 GitHub。0.3.2 堵住否定绕过：关键项的 not_applicable 需要明确的原因代码、页面证据和书面理由三者一致，证据和理由中出现否定或矛盾会被拒绝，例如「这不是数字产品」不能靠包含「数字产品」过关。支付或配送信息不完整时，无论分数多高都不判为就绪。Codex 中的自动触发尚未实测，模型在读取真实页面时对误导指令的抵抗也尚未实测，我们不声称已验证。
 
 ## 付费与人工服务
@@ -59,7 +61,7 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 - 达人、渠道与合作伙伴对接
 - 完整阿拉伯市场进入计划与人工复核
 
-联系方式：请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
+联系方式：免费人工检查请用网站申请页https://arabiclaunch.duckdns.org/ ；其他合作请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
 
 ---
 
@@ -105,6 +107,8 @@ Compatibility, stated plainly: this skill follows the Agent Skills open format, 
 
 ### Status
 
+The website became a manual-review request page on 2026-12-24: https://arabiclaunch.duckdns.org/ . A seller chooses Saudi Arabia, the UAE, or Egypt, submits a public product link and a WeChat ID or email, and gives explicit consent to be contacted. The page states that we reply with the free manual check through the same contact method within 24 hours. The website no longer runs the public 0.3.6 scoring interface; the 0.3.6 criteria remain in this repository skill for team and agent use. The full report and Arabic rewrite are paid human services, and the page offers a quote request, which is not a purchase.
+
 Version 0.3.6 was published on GitHub on 2026-12-21 and refers to the skill on GitHub. When a critical criterion is excluded as not_applicable with no stronger blocker, the classification is pending_review instead of an automated ready: the preliminary score is kept and the exclusion, reason code, evidence, and justification are shown for a human to judge, and seller input cannot declare that review passed. The website was unified with 0.3.6 on 2026-12-22: it announces 0.3.6 for both engine and interface, and the pending_review classification is visible and verified on the live site. Version 0.3.5 was published on GitHub on 2026-12-21 and refers to the skill on GitHub. At that time the website still announced 0.3.4; it was updated to 0.3.6 on 2026-12-22. The 5d section is an optional part of the skill report and is not in the website interface. Version 0.3.5 adds the optional step 5d end-of-report section on Arabic search and product clarity, with a references/seo-geo.md reference. It adds no score and changes no criterion weights, classification, or verdict, and the scoring engine is unchanged from 0.3.4. A material contradiction comes first, shown once, and the three-observation limit never hides it. Version 0.3.4 was published on GitHub on 2026-12-20. Version 0.3.4 closes adversative and semantic conflict bypasses, such as a digital product in the title whose paper book arrives by mail, which can no longer exclude delivery terms and classify ready. Version 0.3.3 was published on GitHub on 2026-12-20. Version 0.3.3 closes three bypasses found in independent field testing of 0.3.2: negation split by spaces or punctuation, semantic negation such as "it is wrong to say", and ambiguous or conflicting grounds can no longer exclude a critical criterion. Version 0.3.2 was published on GitHub on 2026-12-20. Version 0.3.2 closes a negation bypass found in field testing: critical not_applicable now requires an explicit reason code, page evidence, and a justification that all agree, and negation or contradiction in the evidence or justification is rejected, so "this is not a digital product" cannot pass by containing the accepted words. Incomplete payment or delivery information still prevents a ready classification however high the score is. Automatic triggering inside Codex has not been tested, and neither has the model's own resistance to misleading instructions while reading a real page. No verified compatibility is claimed.
 
 ### Paid and human services
@@ -118,7 +122,7 @@ Not included in the free skill, available by contacting us:
 - Creator, channel, and partner outreach
 - Full Arab market entry planning and human review
 
-Contact: open a GitHub Issue titled `[Arabic Launch]`.
+Contact: use the website request page at https://arabiclaunch.duckdns.org/ for the free manual check. For other collaboration, open a GitHub Issue titled `[Arabic Launch]`.
 
 ## License
 
