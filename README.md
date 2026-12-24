@@ -61,7 +61,7 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 - 达人、渠道与合作伙伴对接
 - 完整阿拉伯市场进入计划与人工复核
 
-联系方式：免费人工检查请用网站申请页https://arabiclaunch.duckdns.org/ ；其他合作请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
+联系方式：免费人工检查请用网站申请页 https://arabiclaunch.duckdns.org/ ；其他合作请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
 
 ---
 
