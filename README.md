@@ -63,6 +63,8 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 联系方式：免费人工检查请用网站申请页 https://arabiclaunch.duckdns.org/ ；其他合作请在本仓库开 Issue，标题以 `[Arabic Launch]` 开头。
 
+> **Free manual Arabic product page check on Telegram:** [@ArabicLaunchCheckBot](https://t.me/ArabicLaunchCheckBot) — English / Chinese / Spanish. Get 3 suggestions within 24 hours; the full report is paid with Telegram Stars.
+
 ---
 
 ## English
@@ -123,6 +125,8 @@ Not included in the free skill, available by contacting us:
 - Full Arab market entry planning and human review
 
 Contact: use the website request page at https://arabiclaunch.duckdns.org/ for the free manual check. For other collaboration, open a GitHub Issue titled `[Arabic Launch]`.
+
+> **Free manual Arabic product page check on Telegram:** [@ArabicLaunchCheckBot](https://t.me/ArabicLaunchCheckBot) — English / Chinese / Spanish. Get 3 suggestions within 24 hours; the full report is paid with Telegram Stars.
 
 ## License
 
