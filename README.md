@@ -42,6 +42,10 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 
 也可以手动把 `skills/arabic-listing-checker/` 整个文件夹复制到你的 Agent 技能目录。
 
+### 免费 MCP 服务器
+
+不想装 Skill，也可以把免费检查装成 MCP 服务器，本地运行，零依赖，不需要账号和 API Key：`mcp/server.py`，安装说明见 `mcp/README.md`。免费范围是一个市场一个产品页的就绪度分数、阻断项和先修的前三个缺口，完整人工报告与阿拉伯语重写仍是付费服务。
+
 兼容性说明，实话实说：本 Skill 按 Agent Skills 开放格式编写，`SKILL.md` 带标准 YAML frontmatter，名称与文件夹一致，细节材料放在 `references/`、`templates/`、`examples/`、`scripts/` 中按需加载。0.3.0 已于 2026-12-20 用 skills CLI 从本地目录实测安装成功（安装到 .agents/skills 并为 Claude Code 建了符号链接），但尚未在 Claude Code、Codex、Cursor 中逐一实测触发与运行，我们不声称已验证的运行兼容性。实测完成后会在这里更新实际测过的环境与结果。
 
 ## 版本状态
@@ -104,6 +108,10 @@ npx skills add Asugair/arabic-launch-skills-cn --skill arabic-listing-checker
 ```
 
 Or copy the whole `skills/arabic-listing-checker/` folder into your agent's skills directory.
+
+### Free MCP server
+
+Prefer MCP? Install the free check as a local MCP server with zero dependencies, no account and no API key: `mcp/server.py`, install guide in `mcp/README.md`. Free scope is one market and one page: readiness score, blockers, and the first three gaps. The full human report and Arabic rewrite remain paid services.
 
 Compatibility, stated plainly: this skill follows the Agent Skills open format, with standard YAML frontmatter in `SKILL.md`, a name matching its folder, and supporting material in `references/`, `templates/`, `examples/`, and `scripts/` loaded as needed. Version 0.3.0 was install-tested locally with the skills CLI on 2026-12-20, installing into .agents/skills with a Claude Code symlink, but triggering and running it inside Claude Code, Codex, or Cursor has not yet been tested, and we do not claim verified runtime compatibility. This section will name the environments actually tested once that testing is done.
 
